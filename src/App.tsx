@@ -254,7 +254,7 @@ export default function App() {
   if (view === 'landing') {
     return (
       <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
-        <LandingHero kind={kind} onEnterLab={enterLab} onGoHome={goHome} />
+        <LandingHero onEnterLab={enterLab} />
       </main>
     );
   }
@@ -282,7 +282,7 @@ export default function App() {
     <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
       <section ref={editorRef} className="editor-screen" aria-label="Laboratorio de autómatas">
         <section className={`workspace workspace-${kind}`} aria-label={kind === 'cfg' ? 'Editor de gramática libre de contexto' : 'Editor del autómata'}>
-          <LiquidGlassNavbar kind={kind} activeView="lab" onSelectModel={selectModel} onGoHome={goHome} />
+          <LiquidGlassNavbar kind={kind} onSelectModel={selectModel} onGoHome={goHome} />
           {kind === 'cfg' ? (
             <CfgWorkspace
               machine={machine as CfgMachine}
