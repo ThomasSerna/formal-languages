@@ -314,7 +314,7 @@ export default function GraphEditor({
         type: 'transition',
         selected,
         deletable: false,
-        markerEnd: { type: MarkerType.ArrowClosed, color: active ? '#0e7490' : selected ? '#6a45b8' : '#625d70', width: 20, height: 20, markerUnits: 'userSpaceOnUse' },
+        markerEnd: { type: MarkerType.ArrowClosed, color: active ? 'var(--activity)' : selected ? 'var(--accent)' : 'var(--muted)', width: 20, height: 20, markerUnits: 'userSpaceOnUse' },
         ariaLabel: `De ${sourceName} a ${targetName}: ${group.rules.map((rule) => rule.text).join('; ')}`,
         data: { rules: group.rules, label: `de ${sourceName} a ${targetName}`, reciprocal: group.from !== group.to && groups.has(JSON.stringify([group.to, group.from])), active, step, motionKey, onSelect: selectRule },
       };
@@ -463,7 +463,7 @@ export default function GraphEditor({
         connectionRadius={28}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#ddd8e5" />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#d1d5c7" />
         <CanvasRipples ripples={ripples} width={canvasSize.width} height={canvasSize.height} onExpire={expireRipples} />
         <Controls position="top-right" showInteractive={false} showFitView={false}>
           <ControlButton onClick={fitAll} title="Ajustar todos los estados a la vista" aria-label="Ajustar todos los estados a la vista">
