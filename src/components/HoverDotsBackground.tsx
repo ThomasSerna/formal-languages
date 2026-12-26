@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-const CELL_SIZE = 16;
+const CELL_SIZE = 18;
 const HOVER_RADIUS = 115;
-const BASE_RADIUS = 1.35;
+const BASE_RADIUS = 1.15;
 const GROW_RADIUS = 1.45;
-const BASE_ALPHA = 0.14;
+const BASE_ALPHA = 0.26;
 const GROW_ALPHA = 0.68;
 
 function distToSegmentSq(
@@ -128,7 +128,7 @@ export default function HoverDotsBackground() {
         }
       }
 
-      context.fillStyle = `rgba(106, 69, 184, ${BASE_ALPHA})`;
+      context.fillStyle = `rgba(50, 101, 84, ${BASE_ALPHA})`;
       context.fill();
 
       for (let i = 0; i < activeCells.length; i++) {
@@ -143,7 +143,7 @@ export default function HoverDotsBackground() {
 
         context.beginPath();
         context.arc(x, y, r, 0, Math.PI * 2);
-        context.fillStyle = `rgba(106, 69, 184, ${alpha.toFixed(3)})`;
+        context.fillStyle = `rgba(170, 72, 43, ${alpha.toFixed(3)})`;
         context.fill();
       }
 

@@ -24,11 +24,11 @@ type TapeChange = { index: number; before: string | undefined; after: string | u
 type Entry = { run: Run; change?: TapeChange };
 type Simulation = { current: Run; entries: Entry[]; cursor: number };
 type Panel = 'simulation' | 'proof' | 'formal' | 'theory';
-const PANELS: { id: Panel; label: string; compact: string }[] = [
-  { id: 'simulation', label: 'Probar cadena', compact: 'Probar' },
-  { id: 'proof', label: 'Comprobar lenguaje', compact: 'Comprobar' },
-  { id: 'formal', label: 'Definición formal', compact: 'Definición' },
-  { id: 'theory', label: 'Entender este modelo', compact: 'Modelo' },
+const PANELS: { id: Panel; label: string; compact: string; icon: string }[] = [
+  { id: 'simulation', label: 'Probar cadena', compact: 'Probar', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 8l6 4-6 4Z' },
+  { id: 'proof', label: 'Comprobar lenguaje', compact: 'Comprobar', icon: 'M4 5h16M4 10h10M4 15h6m3 2 3 3 5-6' },
+  { id: 'formal', label: 'Definición formal', compact: 'Definición', icon: 'M9 3C3 3 9 12 3 12c6 0 0 9 6 9M15 3c6 0 0 9 6 9-6 0 0 9-6 9' },
+  { id: 'theory', label: 'Entender este modelo', compact: 'Modelo', icon: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14' },
 ];
 
 // Keep tape edits, not a complete copy of a growing tape for every history entry.
@@ -76,6 +76,7 @@ export default function App() {
   const [addingTransition, setAddingTransition] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [activePanel, setActivePanel] = useState<Panel | null>(null);
+  const [simulationPanel, setSimulationPanel] = useState<HTMLDivElement | null>(null);
   const [proofActivity, setProofActivity] = useState<ProofActivity | null>(null);
   const [popupAnchor, setPopupAnchor] = useState<PopupAnchor | null>(null);
   const [simulation, setSimulation] = useState<Simulation | null>(null);
@@ -101,10 +102,7 @@ export default function App() {
   const run = simulation?.current ?? initialRun;
   const proofKey = useMemo(() => machine.kind === 'dfa' || machine.kind === 'nfa' ? semanticKey(machine) : '', [machine]);
   const hasProof = kind === 'dfa' || kind === 'nfa';
-  const visiblePanels = useMemo(() => {
-    if (kind === 'cfg') return PANELS.filter(panel => panel.id === 'formal' || panel.id === 'theory');
-    return hasProof ? PANELS : PANELS.filter(panel => panel.id !== 'proof');
-  }, [hasProof, kind]);
+  const visiblePanels = hasProof ? PANELS : PANELS.filter(panel => panel.id !== 'proof');
   const proofHighlight = activePanel === 'proof' && proofActivity?.kind === kind && proofActivity.key === proofKey ? proofActivity : null;
   const reset = useCallback(() => { setPlaying(false); setSimulation(null); }, []);
 
@@ -164,7 +162,7 @@ export default function App() {
   function selectModel(next: MachineKind) {
     reset(); closeInspector(); setKind(next); setConfirmReplace(null); setNotice('');
     if (next !== 'dfa' && next !== 'nfa' && activePanel === 'proof') setActivePanel(null);
-    if (next === 'cfg' && (activePanel === 'simulation' || activePanel === 'proof')) setActivePanel(null);
+    if (next === 'cfg' && kind !== 'cfg') setActivePanel(null);
   }
   function replaceMachine(action: 'blank' | 'example') {
     if (kind === 'tm') tmViewportRef.current = null;
@@ -256,7 +254,7 @@ export default function App() {
   if (view === 'landing') {
     return (
       <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
-        <LandingHero kind={kind} onEnterLab={enterLab} onGoHome={goHome} />
+        <LandingHero onEnterLab={enterLab} />
       </main>
     );
   }
@@ -280,14 +278,16 @@ export default function App() {
   );
 
   return <>
-    <a className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); if (kind === 'cfg') document.getElementById('input-word')?.focus(); else togglePanel('simulation', true); }}>Ir a la simulación</a>
+    <a className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); togglePanel('simulation', true); }}>Ir a la simulación</a>
     <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
       <section ref={editorRef} className="editor-screen" aria-label="Laboratorio de autómatas">
         <section className={`workspace workspace-${kind}`} aria-label={kind === 'cfg' ? 'Editor de gramática libre de contexto' : 'Editor del autómata'}>
-          <LiquidGlassNavbar kind={kind} activeView="lab" onSelectModel={selectModel} onGoHome={goHome} />
+          <LiquidGlassNavbar kind={kind} onSelectModel={selectModel} onGoHome={goHome} />
           {kind === 'cfg' ? (
             <CfgWorkspace
               machine={machine as CfgMachine}
+              simulationOpen={activePanel === 'simulation'}
+              simulationPanel={simulationPanel}
               input={input}
               onInput={value => { setInputs(current => ({ ...current, cfg: value })); }}
               onChangeMachine={next => changeMachine(next)}
@@ -356,8 +356,35 @@ export default function App() {
           )}
         </section>
         <div className="simulation-dock">
-        <div className="simulation-dock-header">{kind === 'cfg' ? <div className="graph-legend"><span><i className="legend-nonterminal" />No terminal</span><span><i className="legend-terminal" />Terminal</span><span><i className="legend-active" />Expansión</span></div> : <div className="graph-legend"><span><i className="legend-initial" />Inicial</span><span><i className="legend-final" />Aceptación</span><span><i className="legend-active" />Activo</span></div>}<div className="dock-controls">{visiblePanels.map(panel => <button key={panel.id} id={`${panel.id}-toggle`} className="text-button" aria-label={panel.label} aria-describedby={panel.id === 'simulation' && issues.length ? 'simulation-validation-count' : undefined} aria-expanded={activePanel === panel.id} aria-controls={`${panel.id}-content`} onClick={() => togglePanel(panel.id)}><span className="dock-label-full">{panel.label}</span><span className="dock-label-compact" aria-hidden="true">{panel.compact}</span>{panel.id === 'simulation' && issues.length > 0 && <span id="simulation-validation-count" className="validation-count">{issues.length} {issues.length === 1 ? 'detalle' : 'detalles'}</span>}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ transform: activePanel === panel.id ? 'rotate(180deg)' : undefined }}><path d="m4 10 4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>)}</div></div>
-        {kind !== 'cfg' && <div id="simulation-content" className="dock-content" role="region" aria-labelledby="simulation-toggle" hidden={activePanel !== 'simulation'}>
+        <div className="simulation-dock-header">
+          {kind !== 'cfg' && (
+            <div className="graph-legend">
+              <span><i className="legend-initial" />Inicial</span>
+              <span><i className="legend-final" />Aceptación</span>
+              <span><i className="legend-active" />Activo</span>
+            </div>
+          )}
+          <div className="dock-controls">
+            {visiblePanels.map(panel => {
+              const showIssues = panel.id === 'simulation' && issues.length > 0;
+              return (
+                <button key={panel.id} id={`${panel.id}-toggle`} className="text-button" aria-label={panel.label}
+                  aria-describedby={showIssues ? 'simulation-validation-count' : undefined}
+                  aria-expanded={activePanel === panel.id} aria-controls={`${panel.id}-content`} onClick={() => togglePanel(panel.id)}>
+                  <svg className="dock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                    <path d={panel.icon} />
+                  </svg>
+                  <span className="dock-label-full">{panel.label}</span>
+                  <span className="dock-label-compact" aria-hidden="true">{panel.compact}</span>
+                  {showIssues && <span id="simulation-validation-count" className="validation-count">{issues.length} {issues.length === 1 ? 'detalle' : 'detalles'}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {kind === 'cfg' ? (
+          <div id="simulation-content" ref={setSimulationPanel} className="dock-content cfg-simulation-panel" role="region" aria-labelledby="simulation-toggle" hidden={activePanel !== 'simulation'} />
+        ) : <div id="simulation-content" className="dock-content" role="region" aria-labelledby="simulation-toggle" hidden={activePanel !== 'simulation'}>
         {issues.length > 0 && <details className="validation" open><summary>Completa el modelo antes de ejecutar · {issues.length} {issues.length === 1 ? 'detalle' : 'detalles'}</summary><ul>{issues.slice(0, 12).map((issue, index) => <li key={index}><button onClick={() => { if (issue.transitionId) selectTransition(issue.transitionId); else if (issue.stateId) selectState(issue.stateId); else showModel(); }}>{issue.message}</button></li>)}</ul>{issues.length > 12 && <p>Hay {issues.length - 12} detalles adicionales. Completa los primeros para continuar.</p>}</details>}
         <Simulator machine={machine} input={input} onInput={value => { reset(); setInputs(current => ({ ...current, [kind]: value })); }} run={run} error={inputError || (issues.length ? 'Completa los detalles del modelo que aparecen arriba.' : null)} playing={playing} speed={speed} onSpeed={setSpeed} onNext={() => { setPlaying(false); nextStep(); }} onPrevious={() => { setPlaying(false); setSimulation(previous => previous && previous.cursor > 0 ? seekSimulation(previous, previous.cursor - 1) : previous); }} onReset={reset} onTogglePlay={() => setPlaying(value => !value)} trace={simulation?.entries.map(entry => ({ step: entry.run.step, status: entry.run.status, message: entry.run.message })) ?? []} cursor={simulation?.cursor ?? 0} onSeek={index => { setPlaying(false); setSimulation(previous => previous ? seekSimulation(previous, index) : null); }} />
         </div>}

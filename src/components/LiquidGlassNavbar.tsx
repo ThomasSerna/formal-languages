@@ -12,26 +12,21 @@ const MODEL_DESCRIPTIONS: Record<MachineKind, string> = {
 
 export default function LiquidGlassNavbar({
   kind,
-  activeView = 'lab',
   onSelectModel,
   onGoHome,
 }: {
   kind: MachineKind;
-  activeView?: 'landing' | 'lab';
   onSelectModel: (kind: MachineKind) => void;
   onGoHome: () => void;
 }) {
-  const isLab = activeView === 'lab';
-
   return (
     <div className="liquid-navbar-shell" role="banner">
       <div className="nimbus-glass" aria-hidden="true" />
 
       <a
-        className={`liquid-home-btn${!isLab ? ' active' : ''}`}
+        className="liquid-home-btn"
         href={import.meta.env.BASE_URL}
         aria-label="Inicio"
-        aria-current={!isLab ? 'page' : undefined}
         onClick={(event) => {
           event.preventDefault();
           onGoHome();
@@ -54,12 +49,11 @@ export default function LiquidGlassNavbar({
       <nav
         className="model-nav nimbus-nav"
         data-model={kind}
-        data-active={isLab ? 'true' : 'false'}
         data-tone="light"
-        aria-label="Tipo de autómata"
+        aria-label="Tipo de modelo"
       >
         {KINDS.map((item) => {
-          const isActive = isLab && item === kind;
+          const isActive = item === kind;
           return (
             <button
               key={item}

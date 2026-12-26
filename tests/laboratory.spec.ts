@@ -1,30 +1,21 @@
 import { test, expect } from '@playwright/test';
 
-test('la página principal muestra el landing page con animación hover y navega al laboratorio y de regreso', async ({ page }) => {
+test('la portada da acceso directo a los cinco modelos y permite consultar referencias', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('');
   const landing = page.locator('.landing-screen');
-  await expect(landing).toBeVisible();
-  await expect(landing.locator('.landing-badge')).toHaveCount(0);
-  await expect(landing.locator('.liquid-navbar-shell')).toBeVisible();
-  await expect(landing.getByRole('link', { name: 'Inicio', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(landing.getByRole('heading', { name: 'Construye y ejecuta autómatas paso a paso', exact: true })).toBeVisible();
+  await expect(landing.getByRole('heading', { name: 'Lenguajes formales', exact: true })).toBeVisible();
+  const models = landing.locator('.landing-model-card');
+  await expect(models).toHaveCount(5);
+  for (const model of await models.all()) await expect(model).toBeVisible();
   const hoverCanvas = landing.locator('canvas.landing-dots-canvas');
   await expect(hoverCanvas).toHaveAttribute('data-hover-active', 'false');
-  await page.mouse.move(320, 260);
+  await landing.locator('.demo-graph').hover();
   await expect(hoverCanvas).toHaveAttribute('data-hover-active', 'true');
 
-  const exploreBtn = landing.getByRole('button', { name: 'Explorar autómatas', exact: true });
   const refsBtn = landing.getByRole('button', { name: 'Referencias', exact: true });
-
-  await expect(landing.locator('.landing-actions > *')).toHaveCount(2);
-  await expect(exploreBtn).toHaveClass(/landing-btn-primary/);
-  await expect(exploreBtn).toHaveCSS('background-color', 'rgb(30, 41, 59)');
-  await expect(refsBtn).toHaveClass(/landing-btn-secondary/);
-
   await refsBtn.click();
-  await expect(refsBtn).toHaveAttribute('aria-expanded', 'true');
-  const refsRegion = landing.getByRole('region', { name: 'Referencias del curso', exact: true });
+  const refsRegion = landing.getByRole('dialog', { name: 'Referencias del curso', exact: true });
   await expect(refsRegion).toBeVisible();
   await expect(refsRegion.locator('.landing-ref-card')).toHaveCount(3);
   await expect(refsRegion.getByRole('link', { name: 'Página oficial · SI2002-ST0270', exact: true })).toHaveAttribute('href', 'https://sites.google.com/site/sergiosramirezrico/eafit/si2002-st0270');
@@ -32,16 +23,9 @@ test('la página principal muestra el landing page con animación hover y navega
   await expect(refsRegion).toContainText('Kozen');
   await expect(refsRegion).toContainText('Sipser');
   await expect(refsRegion).toContainText('Linz');
-  const navbarBox = (await landing.locator('.liquid-navbar-shell').boundingBox())!;
-  const contentBox = (await landing.locator('.landing-content').boundingBox())!;
-  expect(contentBox.y).toBeGreaterThanOrEqual(navbarBox.y + navbarBox.height);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-
-  await exploreBtn.click();
-  await expect(exploreBtn).toHaveAttribute('aria-expanded', 'true');
-  await expect(refsBtn).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Escape');
   await expect(refsRegion).toBeHidden();
-  await expect(landing.locator('.landing-model-card')).toHaveCount(5);
+  await expect(refsBtn).toBeFocused();
 
   await landing.locator('.landing-model-card').first().click();
   await expect(page.locator('.editor-screen')).toBeVisible();
@@ -71,13 +55,40 @@ test('la página principal muestra el landing page con animación hover y navega
   await page.getByRole('link', { name: 'Inicio', exact: true }).click();
   await expect(landing).toBeVisible();
 
-  await page.setViewportSize({ width: 390, height: 667 });
-  await landing.getByRole('button', { name: 'Referencias', exact: true }).click();
-  await expect(landing.getByRole('region', { name: 'Referencias del curso', exact: true })).toBeVisible();
-  const mobileNavBox = (await landing.locator('.liquid-navbar-shell').boundingBox())!;
-  const mobileContentBox = (await landing.locator('.landing-content').boundingBox())!;
-  expect(mobileContentBox.y).toBeGreaterThanOrEqual(mobileNavBox.y + mobileNavBox.height);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await landing.getByRole('button', { name: 'Abrir laboratorio' }).click();
+  await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
+});
+
+for (const width of [320, 390, 768, 1024]) {
+  test(`portada y referencias sin desbordamiento a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 667 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('');
+    await expect(page.locator('.landing-model-card').last()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Referencias' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Referencias del curso' });
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Cerrar referencias' }).click();
+    await expect(dialog).toBeHidden();
+  });
+}
+
+test('el ejemplo de portada procesa 1010, se pausa y se puede repetir', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('');
+  const demo = page.getByRole('group', { name: 'Cantidad par de unos' });
+  await demo.getByRole('button', { name: 'Reproducir ejemplo' }).click();
+  await page.clock.runFor(900);
+  await demo.getByRole('button', { name: 'Pausar ejemplo' }).click();
+  await page.clock.runFor(1800);
+  await expect(demo.getByRole('status')).toHaveText('Paso 1, estado q1');
+  await demo.getByRole('button', { name: 'Reproducir ejemplo' }).click();
+  await page.clock.runFor(2700);
+  await expect(demo.getByRole('status')).toHaveText('Aceptada');
+  await demo.getByRole('button', { name: 'Repetir ejemplo' }).click();
+  await expect(demo.getByRole('status')).toHaveText('Paso 0, estado q0');
 });
 
 test('el ejemplo AFD avanza, retrocede y acepta; la entrada inválida explica el error', async ({ page }) => {

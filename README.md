@@ -1,6 +1,8 @@
 # Autómata
 
-Laboratorio interactivo de lenguajes formales, en español. Construye y simula autómatas finitos deterministas, no deterministas con ε, autómatas de pila y máquinas de Turing. Aplicación estática en React, TypeScript y Vite; no necesita servidor ni cuentas.
+Laboratorio de lenguajes formales en español. Construye autómatas, genera cadenas con gramáticas libres de contexto y explora cada paso. La aplicación usa React, TypeScript y Vite y funciona en el navegador sin cuentas.
+
+![Portada del laboratorio con una demostración interactiva y acceso a los cinco modelos](docs/inicio.png)
 
 ## Ejecutar
 
@@ -24,19 +26,36 @@ Las pruebas de navegador locales usan Google Chrome instalado. En CI se instala 
 
 ## Cómo usarlo
 
-1. Abre **Probar cadena** en la barra inferior del ejemplo AFD y avanza con **Paso siguiente**. Observa la entrada, la regla y los estados resaltados.
+Elige un modelo en la portada o abre el laboratorio para retomar el último modelo de la sesión. Puedes cambiar de modelo desde la barra superior.
+
+### Gramáticas libres de contexto
+
+1. Abre **GLC**. Elige una producción junto al símbolo inicial. Para continuar, selecciona en el árbol la hoja que quieras expandir.
+2. En el ejemplo de bloques balanceados, aplica `S → aSb` dos veces y luego `S → ε` para obtener `aabb`. Usa **Deshacer** para probar otra regla o **Historial** para ver los pasos anteriores.
+3. Abre **Editar gramática** para agregar tus propias producciones. También puedes elegir **Archivo → Crear desde cero** y añadir una regla desde la raíz.
+4. **Probar cadena** abre una prueba independiente. Puedes seguir la derivación por la izquierda o la derecha y comparar árboles cuando haya varias soluciones. Al cerrar la bandeja puedes continuar tu construcción libre.
+
+El navegador guarda la gramática. El árbol y su historial duran hasta que sales del modelo o recargas la página.
+
+![Selección de una producción en el árbol de derivación](docs/gramaticas.png)
+
+### Autómatas
+
+1. Elige **AFD** y abre **Probar cadena** en la barra inferior. Avanza con **Paso siguiente** y observa la entrada, la regla y los estados resaltados.
 2. Selecciona un estado para cambiar su nombre o sus roles; selecciona una etiqueta para editar su regla.
 3. Agrega estados y transiciones desde la barra. También puedes conectar el punto derecho de un estado con el izquierdo de otro, arrastrando o con dos clics.
 4. Escribe la entrada o constrúyela con los botones de Σ; **Borrar último símbolo** retira el último símbolo y **ε** vacía la entrada. Reproduce el cálculo, avanza o retrocede; el deslizador recorre los pasos ya calculados. Cambiar el modelo o la entrada reinicia la ejecución; mover un estado conserva el cálculo.
 5. Abre **Comprobar lenguaje** para comparar un AFD o AFN con un lenguaje. **Definición formal** permite editar estados o reglas desde su representación textual; **Entender este modelo** reúne la explicación y sus fuentes bajo demanda. Solo se abre un panel a la vez; cambiar de panel conserva el cálculo y la comprobación y pausa la reproducción.
 
-La cabecera conserva los cuatro modelos a la vista. **Archivo** reúne importar, exportar, cargar el ejemplo y crear un documento desde cero. En portátil, el grafo y la simulación comparten la primera pantalla; en móvil, las mismas herramientas se apilan sin perder los datos de los formularios.
+![El grafo del AFD y la simulación después de leer el primer símbolo](docs/automatas.png)
+
+**Archivo** reúne las opciones para importar, exportar, cargar el ejemplo y crear un documento desde cero.
 
 Los estados admiten Tab, Enter/Espacio y las flechas del teclado. El formulario permite crear también autolazos. En pila, inspecciona cada rama por separado: estado, pila y posición de entrada no se comparten entre ramas.
 
-**Detalle del paso** conserva la explicación bajo demanda y **Historial de cálculo** permite consultar pasos anteriores. El resultado y los avisos necesarios permanecen visibles. En Turing, la cinta muestra directamente las escrituras y la posición del cabezal; recorrer el historial restaura sus valores, y el selector **Grafo | Tabla** alterna entre el diagrama de estados y la tabla de transición `δ(p, a)` manteniendo sincronizados el modelo, el inspector y la ejecución activa. El deslizador cuenta pasos de cálculo: una transición ε no consume entrada y el cabezal de Turing puede retroceder.
+**Detalle del paso** conserva la explicación bajo demanda y **Historial** permite consultar pasos anteriores. El resultado y los avisos necesarios permanecen visibles. En Turing, la cinta muestra directamente las escrituras y la posición del cabezal; recorrer el historial restaura sus valores, y el selector **Grafo | Tabla** alterna entre el diagrama de estados y la tabla de transición `δ(p, a)` manteniendo sincronizados el modelo, el inspector y la ejecución activa. El deslizador cuenta pasos de cálculo: una transición ε no consume entrada y el cabezal de Turing puede retroceder.
 
-El inspector aparece en una burbuja junto al estado, la regla o el control seleccionado, dentro del lienzo en todos los tamaños. La navegación y los controles usan transiciones breves; el foco responde inmediatamente. Abrir o cerrar por teclado es instantáneo. La selección de edición usa violeta; la ejecución activa, azul petróleo. Cada paso resalta los estados y las reglas utilizados y acompaña los cambios de entrada, pila y cinta; los datos se actualizan inmediatamente. En AFN y pila las reglas del paso se muestran a la vez. Las preferencias de movimiento reducido del sistema eliminan los efectos y conservan los indicadores estáticos, incluso al cambiar la preferencia con el laboratorio abierto.
+El inspector aparece en una burbuja junto al estado, la regla o el control seleccionado, dentro del lienzo en todos los tamaños. La navegación y los controles usan transiciones breves; el foco responde inmediatamente. Abrir o cerrar por teclado es instantáneo. La selección usa terracota y la ejecución activa se destaca en verde salvia. Cada paso resalta los estados y las reglas utilizados y acompaña los cambios de entrada, pila y cinta; los datos se actualizan inmediatamente. En AFN y pila las reglas del paso se muestran a la vez. Las preferencias de movimiento reducido del sistema eliminan los efectos y conservan los indicadores estáticos, incluso al cambiar la preferencia con el laboratorio abierto.
 
 Los borradores se guardan por modelo en este navegador. **Exportar JSON** permite conservarlos o llevarlos a otro equipo. Importar valida el archivo antes de reemplazar el modelo y descarga una copia del borrador anterior. Los borradores con errores matemáticos se conservan; el simulador indica qué completar antes de ejecutarlos. No se guardan los historiales de ejecución ni las comprobaciones de lenguaje.
 
@@ -57,16 +76,18 @@ Basado en *Automata and Computability*, de Dexter Kozen, y el material público 
 - **Pila:** `P = (Q, Σ, Γ, δ, s, ⊥, F)`. Cada regla retira un símbolo real del tope y lo reemplaza por una palabra cuyo extremo izquierdo queda arriba. Aceptación por estado final **y entrada consumida**. No se utiliza el criterio alternativo de pila vacía.
 - **Turing:** `M = (Q, Σ, Γ, ⊢, ␣, δ, s, t, r)`. Una cinta semiinfinita a la derecha; cabeza inicial en el marcador, movimientos L/R. Al leer el marcador se conserva y se mueve R. Las reglas omitidas son `δ(p,a)=(r,a,R)`. Los estados t/r son absorbentes y la interfaz se detiene al entrar en ellos.
 
-Cada símbolo es un punto de código Unicode. ε se representa internamente como lectura `''` o reemplazo `[]`; no es una letra del alfabeto. El formato JSON usa `schemaVersion: 1`, modelos `dfa`, `nfa`, `pda`, `tm` y campos estructurados; las etiquetas del grafo se derivan de esas reglas.
+Cada símbolo es un punto de código Unicode. ε se representa internamente como lectura `''` o reemplazo `[]`; no es una letra del alfabeto. El formato JSON usa `schemaVersion: 1`, modelos `dfa`, `nfa`, `pda`, `tm`, `cfg` y campos estructurados; las etiquetas del grafo se derivan de esas reglas.
 
-Fuentes: [Kozen, lecciones de autómatas finitos](https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec2-6.pdf), [Kozen, expresiones regulares y equivalencia](https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec7-12.pdf), [pila, material del curso](https://asr.github.io/cursos/st0270-lenguajes-formales-y-compiladores/diapositivas/lenguajes-libres-de-contexto-y-automatas-a-pila.pdf), [Turing, notas de Cornell basadas en Kozen](https://www.cs.cornell.edu/courses/cs4820/2014sp/notes/kozen-computability-sp13.pdf). Los cuatro ejemplos del laboratorio son ejemplos docentes propios.
+Fuentes: [Kozen, lecciones de autómatas finitos](https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec2-6.pdf), [Kozen, expresiones regulares y equivalencia](https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec7-12.pdf), [pila, material del curso](https://asr.github.io/cursos/st0270-lenguajes-formales-y-compiladores/diapositivas/lenguajes-libres-de-contexto-y-automatas-a-pila.pdf), [Turing, notas de Cornell basadas en Kozen](https://www.cs.cornell.edu/courses/cs4820/2014sp/notes/kozen-computability-sp13.pdf). Para los árboles de derivación, consulta las lecciones 19 y 22 de [Automata and Computability](https://doi.org/10.1007/978-1-4612-1844-9).
 
 ## Límites
 
 | Recurso | Máximo |
 | --- | --- |
 | Documento | 50 estados, 300 reglas |
-| Entrada | 256 símbolos |
+| Entrada de autómatas | 256 símbolos |
+| Gramáticas | 30 no terminales, 120 producciones, 16 símbolos por lado derecho |
+| Práctica de gramáticas | 120 pasos manuales, 48 símbolos en la cadena de prueba |
 | Archivo importado | 1 MiB |
 | Constructor de lenguaje | Módulo de 2 a 10; palabra de 32 símbolos |
 | Expresión regular | 256 símbolos, 32 niveles de paréntesis |

@@ -1,18 +1,10 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import type { MachineKind } from '../domain';
 import { MODEL_NAMES, MODEL_SHORT } from '../format';
-import HoverDotsBackground from './HoverDotsBackground';
-import LiquidGlassNavbar from './LiquidGlassNavbar';
+import LandingDemo from './LandingDemo';
+import './LandingHero.css';
 
 const KINDS: MachineKind[] = ['dfa', 'nfa', 'pda', 'tm', 'cfg'];
-const MODEL_DESCRIPTIONS: Record<MachineKind, string> = {
-  dfa: 'Un símbolo, un camino.',
-  nfa: 'Varios caminos, una posibilidad.',
-  pda: 'Una memoria en forma de pila.',
-  tm: 'Lee, escribe y vuelve atrás.',
-  cfg: 'Reglas de producción y árboles de derivación.',
-};
-
 const PROFESSOR_PAGE_URL =
   'https://sites.google.com/site/sergiosramirezrico/eafit/si2002-st0270';
 
@@ -142,117 +134,110 @@ const REFERENCE_GROUPS: ReferenceGroup[] = [
   },
 ];
 
-type LandingSection = 'models' | 'references' | null;
+function ModelIcon({ kind }: { kind: MachineKind }) {
+  return (
+    <svg className="model-sketch" viewBox="0 0 72 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === 'dfa' && <>
+        <circle cx="13" cy="24" r="10" fill="#dce9d7" />
+        <path d="M23 24h20m-5-5 5 5-5 5" />
+        <circle cx="56" cy="24" r="12" fill="#dce9d7" />
+        <circle cx="56" cy="24" r="8" />
+      </>}
+      {kind === 'nfa' && <>
+        <path d="M19 22Q31 10 45 10m-5-4 5 4-5 5M19 26q12 12 26 12m-5 4 5-4-5-5" />
+        <circle cx="12" cy="24" r="9" fill="#f6ded0" />
+        <circle cx="57" cy="10" r="8" fill="#f6ded0" />
+        <circle cx="57" cy="38" r="8" fill="#f6ded0" />
+      </>}
+      {kind === 'pda' && <>
+        <path d="M6 10v33h39V10" />
+        {[30, 18, 6].map(y => <rect key={y} x="11" y={y} width="29" height="9" rx="2" fill="#f5dfb1" />)}
+        <path d="M54 6v21m-4-5 4 5 4-5M65 27V6m-4 5 4-5 4 5" />
+      </>}
+      {kind === 'tm' && <>
+        <path d="M2 15h68M2 37h68M8 15v22m56-22v22" />
+        <rect x="26" y="15" width="20" height="22" fill="#dce9d7" />
+        <path d="m31 5 5 5 5-5ZM35 22h2v8" fill="currentColor" />
+        <rect x="14" y="22" width="6" height="8" rx="3" />
+        <rect x="52" y="22" width="6" height="8" rx="3" />
+      </>}
+      {kind === 'cfg' && <>
+        <path d="M36 14v17M12 31l21-19m27 19L39 12" />
+        <circle cx="36" cy="10" r="8" fill="#f6ded0" />
+        <circle cx="36" cy="37" r="8" fill="#f6ded0" />
+        <rect x="5" y="30" width="14" height="14" rx="3" />
+        <rect x="53" y="30" width="14" height="14" rx="3" />
+      </>}
+    </svg>
+  );
+}
 
-export default function LandingHero({
-  kind,
-  onEnterLab,
-  onGoHome,
-}: {
-  kind: MachineKind;
-  onEnterLab: (kind?: MachineKind) => void;
-  onGoHome: () => void;
-}) {
-  const [openSection, setOpenSection] = useState<LandingSection>(null);
+function Arrow() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 16 16 4M5 4h11v11" />
+    </svg>
+  );
+}
 
-  const toggleSection = (section: Exclude<LandingSection, null>) => {
-    setOpenSection((current) => (current === section ? null : section));
-  };
+export default function LandingHero({ onEnterLab }: { onEnterLab: (kind?: MachineKind) => void }) {
+  const references = useRef<HTMLDialogElement>(null);
 
   return (
-    <section
-      className="landing-screen"
-      aria-label="Presentación del laboratorio de autómatas"
-    >
-      <LiquidGlassNavbar
-        kind={kind}
-        activeView="landing"
-        onSelectModel={(selected) => onEnterLab(selected)}
-        onGoHome={onGoHome}
-      />
-      <HoverDotsBackground />
-      <div className="landing-ambient" aria-hidden="true" />
-
-      <div className="landing-content">
-        <h1 className="landing-title">Construye y ejecuta autómatas paso a paso</h1>
-
-        <p className="landing-subtitle">
-          Define estados y reglas de transición, simula cadenas símbolo a símbolo y comprueba lenguajes formales sobre un lienzo interactivo basado en Kozen.
-        </p>
-
-        <div className="landing-actions">
-          <button
-            type="button"
-            className="landing-btn-primary"
-            aria-expanded={openSection === 'models'}
-            aria-controls="landing-models-grid"
-            onClick={() => toggleSection('models')}
-          >
-            <span>Explorar autómatas</span>
-            <svg className="landing-btn-chevron" width="6" height="8" viewBox="0 0 6 8" fill="none" aria-hidden="true">
-              <path
-                d="M1.25.5 4.75 4l-3.5 3.5"
-                stroke="currentColor"
-                strokeOpacity=".7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            className="landing-btn-secondary"
-            aria-expanded={openSection === 'references'}
-            aria-controls="landing-references"
-            onClick={() => toggleSection('references')}
-          >
-            <span>Referencias</span>
-            <svg className="landing-btn-chevron" width="6" height="8" viewBox="0 0 6 8" fill="none" aria-hidden="true">
-              <path
-                d="M1.25.5 4.75 4l-3.5 3.5"
-                stroke="currentColor"
-                strokeOpacity=".5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+    <section className="landing-screen" aria-label="Laboratorio de lenguajes formales">
+      <header className="landing-header">
+        <div className="landing-brand">
+          <img width="44" height="44" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
+          Autómata
         </div>
+        <button className="text-button" aria-haspopup="dialog" onClick={() => references.current?.showModal()}>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+          </svg>
+          Referencias
+        </button>
+        <button className="landing-enter" aria-label="Abrir laboratorio" onClick={() => onEnterLab()}>
+          <span><span className="enter-verb">Abrir </span>laboratorio</span><Arrow />
+        </button>
+      </header>
 
-        <div
-          id="landing-models-grid"
-          className="landing-models"
-          hidden={openSection !== 'models'}
-          role="region"
-          aria-label="Modelos disponibles"
-        >
-          {KINDS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="landing-model-card"
-              onClick={() => onEnterLab(item)}
-            >
-              <span className="landing-model-card__abbr">{MODEL_SHORT[item]}</span>
-              <strong className="landing-model-card__name">{MODEL_NAMES[item]}</strong>
-              <span className="landing-model-card__desc">{MODEL_DESCRIPTIONS[item]}</span>
+      <div className="landing-intro">
+        <div className="landing-copy">
+          <h1>Lenguajes <em>formales</em></h1>
+          <p>Construye autómatas y árboles de derivación. Prueba cadenas y sigue cada paso en el lienzo.</p>
+        </div>
+        <LandingDemo />
+      </div>
+
+      <section className="landing-choices" aria-labelledby="models-title">
+        <h2 id="models-title">Elige un modelo</h2>
+        <div className="landing-models">
+          {KINDS.map(item => (
+            <button key={item} className="landing-model-card" onClick={() => onEnterLab(item)}>
+              <ModelIcon kind={item} />
+              <Arrow />
+              <span className="card-title">{MODEL_SHORT[item]}</span>
+              <span className="card-description">{MODEL_NAMES[item]}</span>
             </button>
           ))}
         </div>
+      </section>
 
-        <div
-          id="landing-references"
-          className="landing-references"
-          hidden={openSection !== 'references'}
-          role="region"
-          aria-label="Referencias del curso"
-        >
+      <dialog className="reference-dialog" ref={references} aria-labelledby="references-title">
+        <header>
+          <h2 id="references-title">Referencias del curso</h2>
+          <button className="text-button" aria-label="Cerrar referencias" onClick={() => references.current?.close()}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 4l12 12M4 16 16 4" />
+            </svg>
+          </button>
+        </header>
+        <div className="landing-references">
           {REFERENCE_GROUPS.map((group) => (
             <section key={group.badge} className="landing-ref-card" aria-label={group.title}>
               <div className="landing-ref-card__header">
-                <span className="landing-model-card__abbr">{group.badge}</span>
-                <h2 className="landing-model-card__name">{group.title}</h2>
+                <span className="ref-badge">{group.badge}</span>
+                <h3>{group.title}</h3>
               </div>
               <ul className="landing-ref-list">
                 {group.entries.map((entry) => (
@@ -280,7 +265,7 @@ export default function LandingHero({
             </section>
           ))}
         </div>
-      </div>
+      </dialog>
     </section>
   );
 }

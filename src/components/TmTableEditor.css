@@ -44,7 +44,7 @@
   gap: 6px 18px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--border);
-  background: #faf8fd;
+  background: var(--ground);
 }
 
 .tm-table-signature {
@@ -102,7 +102,7 @@
   z-index: 3;
   min-width: 126px;
   padding: 10px 14px;
-  background: #f5f2fa;
+  background: #eeeee5;
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
@@ -114,7 +114,7 @@
 .tm-table__col-header {
   min-width: 118px;
   padding: 8px 10px;
-  background: #f7f5fb;
+  background: var(--ground);
   color: var(--ink);
   font-weight: 600;
 }
@@ -156,11 +156,11 @@
 
 .tm-table__row.is-absorbing .tm-table__row-header,
 .tm-table__row.is-absorbing .tm-table__cell.is-terminal {
-  background: #faf9fc;
+  background: #faf9f1;
 }
 
 .tm-table__row.is-active .tm-table__row-header {
-  background: #f3fafc;
+  background: #eff6ed;
 }
 
 .tm-table-state {
@@ -308,7 +308,7 @@
 }
 
 .tm-table-editor .tm-table-rule.is-default {
-  border: 1px dashed #e2dce9;
+  border: 1px dashed var(--border);
   color: var(--muted);
 }
 
@@ -352,7 +352,7 @@
 @media (hover: hover) and (pointer: fine) {
   .tm-table-editor .tm-table-state:hover:not(.is-selected):not(.is-active),
   .tm-table-editor .tm-table-rule:hover:not(.is-selected):not(.is-active) {
-    border-color: #c5b4df;
+    border-color: #c68a72;
     background: var(--accent-wash);
     color: var(--accent);
   }
