@@ -182,9 +182,9 @@
 @media (hover: hover) and (pointer: fine) {
   .landing-header .landing-enter:hover:not(:disabled) { background: var(--activity); border-color: var(--activity); }
   .landing-model-card:hover .model-key {
-    transform: translateY(-5px);
+    transform: translate(5px, -5px);
     border-color: var(--activity);
-    box-shadow: 0 5px 0 #c4d5c8, 0 6px 0 var(--activity), 0 12px 16px -8px #213b3452;
+    box-shadow: -5px 5px 0 #c4d5c8, -6px 6px 0 var(--activity), -5px 12px 16px -8px #213b3452;
   }
 }
 
