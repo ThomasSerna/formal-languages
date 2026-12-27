@@ -18,6 +18,10 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
     await expect(page.locator('.workspace-top, .guide, .guide-link, .graph-editor__hint')).toHaveCount(0);
     await expect(page.locator('.reference-section')).toHaveCount(0);
     const panels = ['simulation', 'proof', 'formal', 'theory'];
+    const theory = page.getByRole('button', { name: 'Entender este modelo' });
+    await expect(theory).toHaveText('');
+    await expect(theory.locator('svg')).toBeVisible();
+    await expect(page.locator('#theory-content, #proof-content').locator('a[target="_blank"]')).toHaveCount(0);
     await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length);
     for (const panel of panels) {
       await expect(page.locator(`#${panel}-toggle`)).toHaveAttribute('aria-expanded', 'false');

@@ -41,7 +41,6 @@
 .proof-trace-range { display: block; background: transparent; accent-color: var(--activity); padding: 0; border: 0; }
 .proof-foundation { color: var(--muted); }
 .proof-foundation summary { cursor: pointer; min-height: 44px; width: fit-content; align-content: center; color: var(--activity-ink); }
-.proof-foundation a { display: inline-block; margin-top: 8px; }
 .proof-reference { max-width: 100%; overflow: auto; margin-block: 12px; }
 .proof-reference table { border-collapse: collapse; text-align: left; white-space: nowrap; }
 .proof-reference th, .proof-reference td { border-bottom: 1px solid var(--border); padding: 6px 12px; }
