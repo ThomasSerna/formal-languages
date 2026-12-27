@@ -20,6 +20,7 @@ import {
   type Node,
   type NodeChange,
   type NodeProps,
+  type OnConnectEnd,
   type ReactFlowInstance,
   type Viewport,
 } from '@xyflow/react';
@@ -248,6 +249,7 @@ export default function GraphEditor({
   const rippleSequence = useRef(0);
   const [ripples, setRipples] = useState<CanvasRipple[]>([]);
   const expireRipples = useCallback((ids: number[]) => setRipples(current => current.filter(ripple => !ids.includes(ripple.id))), []);
+  const draggedConnection = useRef(false);
   const liveRopeRef = useRef<LiveRopeSnapshot | null>(null);
   const ropeEffectSequence = useRef(0);
   const [ropeEffects, setRopeEffects] = useState<RopeEffect[]>([]);
@@ -339,10 +341,21 @@ export default function GraphEditor({
   }, [handlePoint, onConnect]);
 
   const handleConnectStart = useCallback(() => {
+    draggedConnection.current = true;
     liveRopeRef.current = null;
   }, []);
 
-  const handleConnectEnd = useCallback(() => {
+  const handleConnectEnd = useCallback<OnConnectEnd>((event, { isValid, fromNode }) => {
+    if (isValid) return;
+
+    // React Flow only snaps to the opposite handle. The rest of the starting state also accepts a loop.
+    const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
+    const node = document.elementFromPoint(pointer.clientX, pointer.clientY)?.closest<HTMLElement>('.react-flow__node');
+    if (fromNode && node?.dataset.id === fromNode.id) {
+      handleConnect({ source: fromNode.id, sourceHandle: 'out', target: fromNode.id, targetHandle: 'in' });
+      return;
+    }
+
     const live = liveRopeRef.current;
     liveRopeRef.current = null;
     if (!live || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -352,7 +365,7 @@ export default function GraphEditor({
       ...current.slice(-2),
       { id: ++ropeEffectSequence.current, kind: 'fall', state: fallState },
     ]);
-  }, []);
+  }, [handleConnect]);
 
   const resolveAnchor = useCallback((canvas: HTMLElement, anchor: Exclude<PopupAnchor, { kind: 'toolbar' }>) => {
     if (anchor.kind === 'state') {
@@ -518,6 +531,7 @@ export default function GraphEditor({
   return (
     <section className="graph-editor" aria-label="Editor interactivo del grafo">
       <div ref={container} className="graph-canvas" onPointerDownCapture={event => {
+        draggedConnection.current = false;
         if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element) || !event.target.matches('.react-flow__pane') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const bounds = event.currentTarget.getBoundingClientRect();
         const ripple = { id: ++rippleSequence.current, x: event.clientX - bounds.left, y: event.clientY - bounds.top, startedAt: performance.now() };
@@ -533,6 +547,11 @@ export default function GraphEditor({
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionLineComponent={RopeConnectionLine}
+        connectionDragThreshold={5}
+        onClickCapture={event => {
+          // A drag between two handles on one state also clicks their common ancestor.
+          if (draggedConnection.current && event.detail > 0) event.stopPropagation();
+        }}
         onInit={setInstance}
         onMove={() => {
           repositionPopupRef.current();

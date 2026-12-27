@@ -43,7 +43,7 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 
 1. Elige **AFD** y abre **Probar cadena** en la barra inferior. Avanza con **Paso siguiente** y observa la entrada, la regla y los estados resaltados.
 2. Selecciona un estado para cambiar su nombre o sus roles; selecciona una etiqueta para editar su regla.
-3. Agrega estados y transiciones desde la barra. También puedes conectar el punto derecho de un estado con el izquierdo de otro, arrastrando o con dos clics.
+3. Agrega estados y transiciones desde la barra. También puedes conectar el punto derecho de un estado con el izquierdo de otro, arrastrando o con dos clics. Para crear un autolazo, arrastra la cuerda desde un punto y suéltala sobre el mismo estado.
 4. La entrada se puede escribir o construir con los botones de Σ. **Borrar último símbolo** retira el último símbolo y **ε** vacía la entrada. **Anterior** y **Siguiente** permiten recorrer el cálculo manualmente. El botón central inicia o pausa la reproducción. Cambiar de modelo o editar la entrada reinicia la ejecución. Mover un estado conserva el cálculo.
 5. **Comprobar lenguaje** permite comparar un AFD o AFN con un lenguaje. **Definición formal** permite editar estados o reglas desde su representación textual. El icono de libro abre **Entender este modelo**. Cambiar de panel conserva el cálculo y la comprobación y pausa la reproducción.
 
