@@ -198,7 +198,7 @@ Los archivos de fuente y su cobertura están registrados en `public/fonts/README
 
 La portada presenta una demostración de AFD que se puede reproducir, pausar y repetir. Cinco accesos ilustrados llevan directamente a los modelos. La cuadrícula pasa de cinco a dos columnas hasta 900px y a una hasta 620px. «Referencias» abre el material del curso en un diálogo.
 
-La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo. Los controles de edición y «Archivo» se agrupan abajo a la derecha en los autómatas y en la cabecera en gramáticas.
+La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Archivo» se agrupan abajo a la derecha en todos los modelos; en gramáticas, la cadena derivada acompaña al título abajo a la izquierda.
 
 El lienzo flexible ocupa el espacio restante sin una columna lateral. Las propiedades flotan en burbujas no modales de (280px) para estados y (320px) para transiciones y configuración, limitadas al ancho del lienzo menos (24px). Se separan (12px) del objeto y de los bordes, cambian de lado cuando falta espacio y se reposicionan al desplazar, ampliar o mover objetos. En pantallas estrechas pueden situarse arriba o abajo del objeto; su cuerpo se desplaza si falta altura.
 
@@ -233,7 +233,7 @@ Los estados son círculos de (60px) con borde de (2px). La aceptación añade un
 
 Controles con texto explícito y jerarquía contenida.
 
-- Las acciones principales como «Reproducir», «Comprobar» y «Editar gramática» usan blanco sobre terracota.
+- Las acciones principales como «Reproducir» y «Comprobar» usan blanco sobre terracota; los controles flotantes del lienzo comparten pastillas marfil translúcidas.
 - **Neutral:** papel, tinta y borde de control; altura mínima general de (40px).
 - **Text:** fondo y borde transparentes para acciones auxiliares. El peligro se comunica mediante rojo y texto.
 - El foco visible general usa un contorno de 3px y una separación de 3px. Los controles inactivos cambian texto, fondo, borde y cursor.
@@ -292,9 +292,9 @@ El diagrama es operativo y conserva representación textual equivalente.
 
 ### Gramáticas libres de contexto
 
-La construcción libre empieza en el símbolo inicial, sin cadena objetivo. Los círculos representan no terminales y los rectángulos redondeados, terminales. Al elegir una hoja pendiente se muestran sus producciones junto al nodo. Si faltan reglas, «Agregar regla» abre el editor.
+La construcción libre empieza en el símbolo inicial sobre un lienzo continuo con retícula, paneo libre, zoom y ajuste a la vista, sin cadena objetivo. Los círculos representan no terminales y los rectángulos redondeados, terminales; el árbol permanece estático y adapta su amplitud conforme avanza la derivación mientras la cámara se desplaza por él. Al elegir una hoja pendiente se muestran sus producciones junto al nodo. Si faltan reglas, «Agregar regla» abre el editor.
 
-Una sola línea muestra los símbolos de la derivación y anuncia «Cadena generada» al terminar. «Deshacer» permite cambiar la última elección y «Historial» permite consultar los pasos anteriores. «Probar cadena» abre una prueba independiente con derivaciones por izquierda o derecha y comparación de árboles cuando existen varias soluciones. El árbol manual se conserva al cerrar la prueba.
+Abajo a la izquierda se muestran el nombre de la gramática y la forma sentencial actual, que anuncia «Cadena generada» al terminar. Abajo a la derecha se agrupan «Deshacer», «Historial», «Reiniciar árbol», «Editar gramática», «Ejemplos» y «Archivo». «Probar cadena» abre una prueba independiente con derivaciones por izquierda o derecha y comparación de árboles cuando existen varias soluciones. El árbol manual se conserva al cerrar la prueba.
 
 ### Language proof
 
