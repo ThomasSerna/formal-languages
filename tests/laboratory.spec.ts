@@ -97,7 +97,7 @@ for (const width of [320, 390, 768, 1024]) {
   });
 }
 
-test('el grafo es una ilustración y las teclas de modelo se elevan sin mover el área de clic', async ({ page }) => {
+test('el grafo es una ilustración y las teclas de modelo se elevan en diagonal sin mover el área de clic', async ({ page }) => {
   await page.goto('');
   const graph = page.getByRole('img', { name: /Autómata de ejemplo/ });
   await expect(graph).toBeVisible();
@@ -108,12 +108,14 @@ test('el grafo es una ilustración y las teclas de modelo se elevan sin mover el
   const card = page.locator('.landing-model-card').first();
   await expect(card.locator('svg')).toHaveCount(1);
   const face = card.locator('.model-key');
-  const top = (await card.boundingBox())!.y;
+  const bounds = (await card.boundingBox())!;
   await card.hover();
-  await expect.poll(async () => (await face.boundingBox())!.y).toBeLessThan(top - 4);
-  expect((await card.boundingBox())!.y).toBe(top);
+  await expect.poll(async () => (await face.boundingBox())!.x).toBeGreaterThan(bounds.x + 4);
+  await expect.poll(async () => (await face.boundingBox())!.y).toBeLessThan(bounds.y - 4);
+  expect(await card.boundingBox()).toEqual(bounds);
   await page.mouse.down();
-  await expect.poll(async () => (await face.boundingBox())!.y).toBeGreaterThanOrEqual(top);
+  await expect.poll(async () => (await face.boundingBox())!.x).toBe(bounds.x);
+  await expect.poll(async () => (await face.boundingBox())!.y).toBeGreaterThanOrEqual(bounds.y);
   await page.mouse.move(0, 0);
   await page.mouse.up();
   await page.emulateMedia({ reducedMotion: 'reduce' });

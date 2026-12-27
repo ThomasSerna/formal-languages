@@ -196,7 +196,7 @@ Los archivos de fuente y su cobertura están registrados en `public/fonts/README
 
 ## Layout
 
-La portada presenta un AFD estático sobre una retícula de puntos que reacciona al puntero. El favicon y la marca comparten el mismo SVG. Los cinco accesos ilustrados se elevan 5px al pasar el puntero y se hunden al pulsarlos, con un área de clic fija. La preferencia de movimiento reducido evita el desplazamiento. La cuadrícula pasa de cinco a dos columnas hasta 900px y a una hasta 620px. «Referencias» reúne el material del curso y la bibliografía en un diálogo.
+La portada presenta un AFD estático sobre una retícula de puntos que reacciona al puntero. El favicon y la marca comparten el mismo SVG. Al pasar el puntero, los cinco accesos ilustrados se desplazan 5px hacia la derecha y 5px hacia arriba. Al pulsarlos se hunden y el área de clic permanece fija. La preferencia de movimiento reducido evita el desplazamiento. La cuadrícula pasa de cinco a dos columnas hasta 900px y a una hasta 620px. «Referencias» reúne el material del curso y la bibliografía en un diálogo.
 
 La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Archivo» se agrupan abajo a la derecha en todos los modelos; en gramáticas, la cadena derivada acompaña al título abajo a la izquierda.
 
