@@ -30,7 +30,7 @@
   letter-spacing: -.025em;
 }
 
-.cfg-heading svg, .cfg-yield-bar svg, .cfg-sheet header svg, .cfg-transport svg {
+.cfg-heading svg, .cfg-yield-bar svg, .cfg-sheet header svg {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
@@ -283,14 +283,9 @@
 .cfg-ambiguity-banner { justify-items: start; font-size: 14px; }
 .cfg-test-input .run-status { min-height: 24px; }
 .cfg-test-input .form-error { font-size: 14px; }
-.cfg-guided-word, .cfg-guided-tree figcaption, .cfg-transport, .cfg-switch { display: flex; align-items: center; gap: 6px; }
+.cfg-guided-word, .cfg-guided-tree figcaption, .cfg-switch { display: flex; align-items: center; gap: 6px; }
 .cfg-guided-word, .cfg-guided-tree figcaption { justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
 .cfg-guided-word code { color: var(--activity-ink); font-size: 18px; overflow-wrap: anywhere; }
-.cfg-guided input[type=range] { min-height: 30px; margin: 0; padding: 0; border: 0; accent-color: var(--activity); }
-.cfg-transport { flex-wrap: wrap; }
-.cfg-transport button { min-width: 44px; padding-inline: 10px; }
-.cfg-transport .primary { min-width: 104px; }
-.cfg-transport select { width: 86px; min-height: 44px; margin-left: auto; padding-inline: 6px; font-size: 14px; }
 .cfg-switch { width: fit-content; flex-wrap: wrap; gap: 0; background: var(--ground); border-radius: 9px; }
 .cfg-switch button { padding-inline: 12px; background: transparent; border-color: transparent; }
 .cfg-switch button[aria-pressed=true] { color: var(--activity-ink); background: var(--activity-wash); }

@@ -2,7 +2,7 @@
 
 Laboratorio de lenguajes formales en español. Construye autómatas, genera cadenas con gramáticas libres de contexto y explora cada paso. La aplicación usa React, TypeScript y Vite y funciona en el navegador sin cuentas.
 
-![Portada del laboratorio con una demostración interactiva y acceso a los cinco modelos](docs/inicio.png)
+![Portada con el grafo del AFD y acceso a los cinco modelos](docs/inicio.png)
 
 ## Ejecutar
 
@@ -26,7 +26,7 @@ Las pruebas de navegador locales usan Google Chrome instalado. En CI se instala 
 
 ## Cómo usarlo
 
-Elige un modelo en la portada o abre el laboratorio para retomar el último modelo de la sesión. Puedes cambiar de modelo desde la barra superior.
+La portada permite elegir uno de los cinco modelos. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo o volver al inicio. **Referencias** reúne el material del curso y la bibliografía.
 
 ### Gramáticas libres de contexto
 
@@ -44,16 +44,18 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 1. Elige **AFD** y abre **Probar cadena** en la barra inferior. Avanza con **Paso siguiente** y observa la entrada, la regla y los estados resaltados.
 2. Selecciona un estado para cambiar su nombre o sus roles; selecciona una etiqueta para editar su regla.
 3. Agrega estados y transiciones desde la barra. También puedes conectar el punto derecho de un estado con el izquierdo de otro, arrastrando o con dos clics.
-4. Escribe la entrada o constrúyela con los botones de Σ; **Borrar último símbolo** retira el último símbolo y **ε** vacía la entrada. Reproduce el cálculo, avanza o retrocede; el deslizador recorre los pasos ya calculados. Cambiar el modelo o la entrada reinicia la ejecución; mover un estado conserva el cálculo.
-5. Abre **Comprobar lenguaje** para comparar un AFD o AFN con un lenguaje. **Definición formal** permite editar estados o reglas desde su representación textual; **Entender este modelo** reúne la explicación y sus fuentes bajo demanda. Solo se abre un panel a la vez; cambiar de panel conserva el cálculo y la comprobación y pausa la reproducción.
+4. La entrada se puede escribir o construir con los botones de Σ. **Borrar último símbolo** retira el último símbolo y **ε** vacía la entrada. **Anterior** y **Siguiente** permiten recorrer el cálculo manualmente. El botón central inicia o pausa la reproducción. Cambiar de modelo o editar la entrada reinicia la ejecución. Mover un estado conserva el cálculo.
+5. **Comprobar lenguaje** permite comparar un AFD o AFN con un lenguaje. **Definición formal** permite editar estados o reglas desde su representación textual. El icono de libro abre **Entender este modelo**. Cambiar de panel conserva el cálculo y la comprobación y pausa la reproducción.
 
-![El grafo del AFD y la simulación después de leer el primer símbolo](docs/automatas.png)
+![El grafo del AFD y el historial después de leer el primer símbolo](docs/automatas.png)
 
 **Archivo** reúne las opciones para importar, exportar, cargar el ejemplo y crear un documento desde cero.
 
 Los estados admiten Tab, Enter/Espacio y las flechas del teclado. El formulario permite crear también autolazos. En pila, inspecciona cada rama por separado: estado, pila y posición de entrada no se comparten entre ramas.
 
-**Detalle del paso** conserva la explicación bajo demanda y **Historial** permite consultar pasos anteriores. El resultado y los avisos necesarios permanecen visibles. En Turing, la cinta muestra directamente las escrituras y la posición del cabezal; recorrer el historial restaura sus valores, y el selector **Grafo | Tabla** alterna entre el diagrama de estados y la tabla de transición `δ(p, a)` manteniendo sincronizados el modelo, el inspector y la ejecución activa. El deslizador cuenta pasos de cálculo: una transición ε no consume entrada y el cabezal de Turing puede retroceder.
+**Historial** muestra cada paso con su explicación y resalta el actual. Seleccionar un paso pausa la reproducción y recupera la configuración de ese momento. Las ejecuciones largas se organizan en grupos de 50 pasos. Tanto **Historial** como **Ver fundamento** se pueden mover arrastrando el encabezado o con las flechas del teclado cuando el encabezado tiene el foco. **Esc** cierra la ventana.
+
+En Turing, el historial restaura la cinta y la posición del cabezal. El selector **Grafo | Tabla** alterna entre el diagrama de estados y la tabla de transición `δ(p, a)` sin interrumpir la ejecución.
 
 El inspector aparece en una burbuja junto al estado, la regla o el control seleccionado, dentro del lienzo en todos los tamaños. La navegación y los controles usan transiciones breves; el foco responde inmediatamente. Abrir o cerrar por teclado es instantáneo. La selección usa terracota y la ejecución activa se destaca en verde salvia. Cada paso resalta los estados y las reglas utilizados y acompaña los cambios de entrada, pila y cinta; los datos se actualizan inmediatamente. En AFN y pila las reglas del paso se muestran a la vez. Las preferencias de movimiento reducido del sistema eliminan los efectos y conservan los indicadores estáticos, incluso al cambiar la preferencia con el laboratorio abierto.
 
@@ -99,7 +101,7 @@ Un límite de cálculo produce **resultado inconcluso**, nunca rechazo ni equiva
 
 ## GitHub Pages
 
-La base de Vite es `/formal-languages/`, correspondiente a este repositorio. Si cambias el nombre del repositorio, cambia también esa base.
+La base de Vite es `/formal-languages/`, correspondiente a este repositorio. El laboratorio abre en `/formal-languages/lab`. La compilación genera `dist/lab/index.html` para permitir el acceso directo y la recarga en GitHub Pages. Los enlaces antiguos con `#lab` se actualizan al abrirse.
 
 En GitHub, selecciona **Settings → Pages → Build and deployment → Source: GitHub Actions**. Al subir la rama `main`, el flujo verifica pruebas, compilación y navegador, y publica `dist/`. Las pull requests solo verifican. También puedes ejecutar el flujo manualmente.
 

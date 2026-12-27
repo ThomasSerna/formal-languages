@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function openGrammar(page: Page) {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.getByRole('button', { name: /^GLC\b/ }).click();
 }
 
@@ -66,6 +66,8 @@ test('prueba una cadena paso a paso sin alterar la construcción manual', async 
   await expect(panel.locator('.run-status')).toHaveText('Pertenece a L(G)');
   const guidedWord = panel.locator('.cfg-guided-word code');
   const next = panel.getByRole('button', { name: 'Paso siguiente' });
+  await expect(panel.getByRole('slider')).toHaveCount(0);
+  await expect(panel.locator('.step-control')).toHaveText(['Anterior', 'Siguiente']);
   await expect(guidedWord).toHaveText('S');
   await expect(panel.locator('.cfg-tree-node-group')).toHaveCount(1);
   await next.click();

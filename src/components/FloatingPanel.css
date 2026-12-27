@@ -1,0 +1,56 @@
+button.floating-trigger {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border-color: var(--border);
+  color: var(--activity-ink);
+  white-space: nowrap;
+}
+
+.floating-trigger[aria-expanded=true] { background: var(--activity-wash); border-color: var(--activity); }
+
+.floating-panel {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 100vw - 24px);
+  max-height: min(420px, var(--panel-space, 420px), 100dvh - 24px);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: 0 12px 36px -6px #213b3433, 0 3px 8px #213b340d;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 15px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.floating-panel header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--ground);
+}
+
+.floating-panel header button { width: 44px; min-height: 44px; }
+.floating-handle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 14px 0 0;
+  outline-offset: -4px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.floating-handle:active { cursor: grabbing; }
+.floating-handle svg { color: var(--muted); }
+.floating-handle h2 { font-size: 18px; }
+.floating-content { overflow: auto; overscroll-behavior: contain; padding: 8px; }

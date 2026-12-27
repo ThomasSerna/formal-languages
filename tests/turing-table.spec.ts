@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function openTuringLab(page: Page) {
-  await page.goto('./#lab');
+  await page.goto('lab');
   await page.getByRole('navigation').getByRole('button', { name: 'Turing' }).click();
   await expect(page.locator('.tm-view-switch')).toBeVisible();
 }
@@ -22,7 +22,7 @@ function viewportTransformParts(transform: string): { x: number; y: number; zoom
 
 test.describe('Máquina de Turing: vista grafo y tabla sincronizadas', () => {
   test('muestra el selector Grafo | Tabla solo en Turing', async ({ page }) => {
-    await page.goto('./#lab');
+    await page.goto('lab');
 
     for (const model of ['AFD', 'AFN', 'Pila']) {
       await page.getByRole('navigation').getByRole('button', { name: model }).click();

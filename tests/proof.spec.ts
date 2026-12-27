@@ -15,7 +15,7 @@ async function compareParity(page: Page) {
 }
 
 test('el constructor comprueba la paridad del ejemplo AFD sin etapas de prueba formal', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   const region = proof(page);
   await compareParity(page);
   await expect(region).toContainText('Equivalencia comprobada · 2 parejas alcanzables.');
@@ -23,8 +23,33 @@ test('el constructor comprueba la paridad del ejemplo AFD sin etapas de prueba f
   await expect(region.locator('.proof-stages')).toHaveCount(0);
 });
 
+test('el fundamento muestra la relación en una ventana independiente y sigue la comprobación', async ({ page }) => {
+  await page.goto('lab');
+  await compareParity(page);
+  const trigger = button(proof(page), 'Ver fundamento');
+  const panel = page.getByRole('dialog', { name: 'Fundamento' });
+  const bounds = await proof(page).boundingBox();
+  await trigger.press('Enter');
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  expect(await proof(page).boundingBox()).toEqual(bounds);
+  await expect(panel.getByRole('table')).toHaveAccessibleName('Relación R y transiciones del lenguaje');
+  await expect(panel.locator('tbody tr')).toHaveCount(2);
+  await expect(panel.getByRole('link')).toHaveCount(0);
+  const original = (await panel.boundingBox())!;
+  await page.keyboard.press('ArrowLeft');
+  expect((await panel.boundingBox())!.x).toBeLessThan(original.x);
+  await proof(page).getByRole('combobox', { name: 'Condición', exact: true }).selectOption('length');
+  await expect(panel.getByRole('table')).toHaveCount(0);
+  await button(proof(page), 'Comprobar').click();
+  await expect(proof(page).getByText('No coinciden', { exact: true })).toBeVisible();
+  await expect(panel).toContainText('Si solo uno acepta');
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test('una afirmación falsa entrega ε como contraejemplo y lo transfiere a la simulación', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   const region = proof(page);
   await openProof(page);
   await region.getByRole('combobox', { name: 'Condición', exact: true }).selectOption('length');
@@ -39,13 +64,14 @@ test('una afirmación falsa entrega ε como contraejemplo y lo transfiere a la s
 });
 
 test('el contraejemplo mínimo no vacío sincroniza los dos recorridos y la regla del grafo', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await openProof(page);
   const region = proof(page);
   await region.getByRole('combobox', { name: 'Condición', exact: true }).selectOption('length');
   await button(region, 'Comprobar').click();
   await expect(region.getByText('No coinciden', { exact: true })).toBeVisible();
   await expect(region.locator('.counterexample-word code')).toHaveText('0');
+  await expect(region.getByRole('slider')).toHaveCount(0);
   await expect(region.locator('.proof-trace')).toContainText('Paso 0 de 1');
   await expect(region.locator('.comparison-lanes')).toContainText('Autómata: acepta');
   await expect(region.locator('.comparison-lanes')).toContainText('Lenguaje: no pertenece');
@@ -60,7 +86,7 @@ test('el contraejemplo mínimo no vacío sincroniza los dos recorridos y la regl
 });
 
 test('una expresión regular comprueba el AFN', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.getByRole('button', { name: /^AFN\b/ }).click();
   const region = proof(page);
   await openProof(page);
@@ -74,7 +100,7 @@ test('una expresión regular comprueba el AFN', async ({ page }) => {
 });
 
 test('la entrada regular vacía queda pendiente y una expresión incompleta explica el error', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await openProof(page);
   const region = proof(page);
   await button(region, 'Expresión regular').click();
@@ -88,7 +114,7 @@ test('la entrada regular vacía queda pendiente y una expresión incompleta expl
 });
 
 test('los paneles y cambios de modelo conservan la comprobación; mover o renombrar estados conserva el resultado', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('#simulation-toggle').click();
   await page.getByLabel('Cadena de entrada', { exact: true }).fill('110');
   await page.getByRole('button', { name: 'Paso siguiente', exact: true }).click();
@@ -128,7 +154,7 @@ test('los paneles y cambios de modelo conservan la comprobación; mover o renomb
 });
 
 test('abrir la comprobación pausa la reproducción y la opción solo aparece en AFD y AFN', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('#simulation-toggle').click();
   await page.getByLabel('Cadena de entrada', { exact: true }).fill('000000');
   await page.getByLabel('Velocidad', { exact: true }).selectOption('300');
@@ -159,7 +185,7 @@ for (const width of [390, 768, 1366]) {
   test(`la comprobación se opera por teclado y respeta el lienzo a ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('#lab');
+    await page.goto('lab');
     await expect(page.locator('.app-footer, .laboratory-tools')).toHaveCount(0);
     await expect(page.getByText('Aprender es recorrer el camino.', { exact: true })).toHaveCount(0);
     const controls = page.locator('.dock-controls > button');
@@ -187,5 +213,14 @@ for (const width of [390, 768, 1366]) {
     expect(dock.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
     expect(dock.y + dock.height).toBeLessThanOrEqual(901);
     await page.screenshot({ path: testInfo.outputPath('comprobacion-lenguaje.png') });
+    await button(proof(page), 'Ver fundamento').click();
+    const panel = page.getByRole('dialog', { name: 'Fundamento' });
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await panel.getByRole('table').scrollIntoViewIfNeeded();
+    await expect(panel.locator('tbody')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('fundamento.png') });
+    await button(panel, 'Cerrar fundamento').click();
+    await expect(panel).toBeHidden();
   });
 }

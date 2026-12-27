@@ -10,7 +10,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
   test(`lienzo y burbujas sin desbordamiento a ${width}×${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('#lab');
+    await page.goto('lab');
     const canvas = page.locator('.graph-canvas');
     const toggle = page.locator('#simulation-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -18,6 +18,10 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
     await expect(page.locator('.workspace-top, .guide, .guide-link, .graph-editor__hint')).toHaveCount(0);
     await expect(page.locator('.reference-section')).toHaveCount(0);
     const panels = ['simulation', 'proof', 'formal', 'theory'];
+    const theory = page.getByRole('button', { name: 'Entender este modelo' });
+    await expect(theory).toHaveText('');
+    await expect(theory.locator('svg')).toBeVisible();
+    await expect(page.locator('#theory-content, #proof-content').locator('a[target="_blank"]')).toHaveCount(0);
     await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length);
     for (const panel of panels) {
       await expect(page.locator(`#${panel}-toggle`)).toHaveAttribute('aria-expanded', 'false');
@@ -64,7 +68,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
 }
 
 test('los paneles conservan cálculo, entrada, historial y rama en los cuatro modelos', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('#simulation-toggle').click();
   const simulator = await page.locator('.simulator').elementHandle();
   for (const model of ['AFD', 'AFN', 'Pila', 'Turing']) {
@@ -72,26 +76,28 @@ test('los paneles conservan cálculo, entrada, historial y rama en los cuatro mo
     await page.getByRole('button', { name: 'Paso siguiente', exact: true }).click();
     if (model === 'Pila') await page.getByRole('combobox', { name: 'Rama a inspeccionar', exact: true }).selectOption('1');
     const input = await page.getByLabel('Cadena de entrada', { exact: true }).inputValue();
+    await page.getByRole('button', { name: 'Historial', exact: true }).click();
     const execution = await page.locator('.execution-layout').textContent();
-    await page.locator('.history summary').click();
     const panels = model === 'AFD' || model === 'AFN' ? ['simulation', 'proof', 'formal', 'theory'] : ['simulation', 'formal', 'theory'];
     await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length);
     for (const panel of panels) {
       await page.locator(`#${panel}-toggle`).click();
       await expect(page.locator('.simulator')).toBeHidden();
+      await expect(page.getByRole('dialog', { name: 'Historial' })).toBeHidden();
       expect(await simulator!.evaluate(element => element.isConnected)).toBe(true);
       await page.locator('#simulation-toggle').click();
       await expect(page.getByLabel('Cadena de entrada', { exact: true })).toHaveValue(input);
       await expect(page.locator('.step-count strong')).toHaveText('1');
       await expect(page.locator('.execution-layout')).toHaveText(execution!);
-      await expect(page.locator('.history')).toHaveAttribute('open', '');
+      await expect(page.getByRole('dialog', { name: 'Historial' })).toBeVisible();
+      await expect(page.locator('.history [aria-current=step] strong')).toHaveText('Paso 1');
       if (model === 'Pila') await expect(page.getByRole('combobox', { name: 'Rama a inspeccionar', exact: true })).toHaveValue('1');
     }
   }
 });
 
 test('los cuatro paneles son exclusivos y se abren con teclado', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   for (const [index, panel] of ['simulation', 'proof', 'formal', 'theory'].entries()) {
     const toggle = page.locator(`#${panel}-toggle`);
     await toggle.focus();
@@ -108,7 +114,7 @@ test('los cuatro paneles son exclusivos y se abren con teclado', async ({ page }
 });
 
 test('la referencia seleccionada permanece abierta y cambia con el modelo', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   const models = [
     ['AFD', 'M = (Q, Σ, δ, s, F)', 'Autómata finito determinista.'],
     ['AFN', 'N = (Q, Σ, Δ, S, F)', 'Autómata finito no determinista.'],
@@ -132,7 +138,7 @@ test('la referencia seleccionada permanece abierta y cambia con el modelo', asyn
 test('la burbuja cambia de lado en el borde y sigue el desplazamiento del lienzo', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('#lab');
+  await page.goto('lab');
   const canvas = page.locator('.graph-canvas');
   const state = canvas.locator('.react-flow__node[data-id="q0"]');
   const bounds = (await canvas.boundingBox())!;
@@ -157,7 +163,7 @@ test('la burbuja cambia de lado en el borde y sigue el desplazamiento del lienzo
 });
 
 test('el enlace de salto abre la bandeja y plegarla pausa la reproducción', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('#formal-toggle').click();
   await page.locator('.skip-link').focus();
   await page.keyboard.press('Enter');
@@ -189,7 +195,7 @@ test('el enlace de salto abre la bandeja y plegarla pausa la reproducción', asy
 
 test('los botones de roles conservan la multiplicidad de cada modelo', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('#lab');
+  await page.goto('lab');
   for (const model of ['AFD', 'AFN', 'Pila', 'Turing']) {
     await page.getByRole('button', { name: new RegExp(`^${model}\\b`) }).click();
     await page.getByRole('button', { name: 'Ajustar todos los estados a la vista', exact: true }).click();
