@@ -147,7 +147,7 @@ test('cambiar de tamaño conserva la transición sin guardar y la ejecución de 
     step: document.querySelector('.step-count')?.textContent,
     status: document.querySelector('.run-status')?.textContent,
     configuration: document.querySelector('.configuration-panel')?.textContent,
-    explanation: document.querySelector('.step-explanation')?.textContent,
+    explanation: document.querySelector('.simulator > [aria-live]')?.textContent,
     tape: document.querySelector('.tape')?.textContent ?? null,
     consumed: document.querySelectorAll('.symbol-cell.consumed').length,
     activeStates: Array.from(document.querySelectorAll('.react-flow__node:has(.automaton-state.is-active)'), node => node.getAttribute('data-id')),

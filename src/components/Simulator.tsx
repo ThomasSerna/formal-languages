@@ -1,19 +1,67 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Machine } from '../domain';
 import { LIMITS } from '../domain';
 import type { Run } from '../engine';
 import { stateName } from '../format';
 import PlaybackControls, { type PlaybackProps } from './PlaybackControls';
+import FloatingPanel from './FloatingPanel';
 import './Simulator.css';
 
-export interface TraceItem { step: number; message: string; status: string }
 interface Props extends PlaybackProps {
   machine: Machine; input: string; onInput: (input: string) => void;
   run: Run | null; error: string | null;
-  trace: TraceItem[]; cursor: number; onSeek: (index: number) => void;
+  trace: { run: Run }[]; cursor: number; onSeek: (index: number) => void;
 }
 
 const STATUS_LABEL = { running: 'En curso', accepted: 'Aceptada', rejected: 'Rechazada', inconclusive: 'Resultado inconcluso' };
+
+const PAGE_SIZE = 50;
+
+function StepHistory({ trace, cursor, onSeek }: Pick<Props, 'trace' | 'cursor' | 'onSeek'>) {
+  const [page, setPage] = useState(Math.floor(cursor / PAGE_SIZE));
+  const list = useRef<HTMLOListElement>(null);
+  const start = page * PAGE_SIZE;
+
+  useLayoutEffect(() => setPage(Math.floor(cursor / PAGE_SIZE)), [cursor, trace.length]);
+  useEffect(() => {
+    const steps = list.current;
+    if (!steps) return;
+    const current = steps.querySelector('[aria-current="step"]');
+    if (!current) {
+      steps.scrollTop = 0;
+      return;
+    }
+    const reveal = () => current.scrollIntoView({ block: 'nearest' });
+    const observer = new ResizeObserver(reveal);
+    observer.observe(steps);
+    return () => observer.disconnect();
+  }, [cursor, page]);
+
+  return <>
+    {trace.length > PAGE_SIZE && (
+      <select aria-label="Grupo de pasos" value={page} onChange={event => setPage(Number(event.target.value))}>
+        {Array.from({ length: Math.ceil(trace.length / PAGE_SIZE) }, (_, i) => (
+          <option key={i} value={i}>
+            Pasos {trace[i * PAGE_SIZE].run.step}–{trace[Math.min((i + 1) * PAGE_SIZE, trace.length) - 1].run.step}
+          </option>
+        ))}
+      </select>
+    )}
+    <ol className="history" ref={list} start={start}>
+      {trace.slice(start, start + PAGE_SIZE).map(({ run }, offset) => {
+        const index = start + offset;
+        return (
+          <li key={index}>
+            <button type="button" aria-current={index === cursor ? 'step' : undefined} onClick={() => onSeek(index)}>
+              <strong>Paso {run.step}</strong>
+              <span>{run.message}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  </>;
+}
 
 export default function Simulator(props: Props) {
   const { machine, run, input, error } = props;
@@ -55,16 +103,23 @@ export default function Simulator(props: Props) {
     {error && <p className="form-error" id="input-error" role="alert">{error}</p>}
     <div className="execution-layout">
       <div className="run-overview">
-        <span className={`run-status ${run?.status ?? 'idle'}`}>
-          <svg key={run?.status} className="status-dot" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
-            {run?.status === 'accepted' || run?.status === 'rejected'
-              ? <path d={run.status === 'accepted' ? 'm6 10 3 3 5-6' : 'm7 7 6 6m0-6-6 6'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              : <circle cx="10" cy="10" r="3" fill="currentColor" />}
-          </svg>
-          {status}
-        </span>
-        <span className="step-count">Paso <strong>{run?.step ?? 0}</strong>{machine.kind !== 'tm' && <> · {inputIndex} de {symbols.length} símbolos</>}</span>
+        <div className="run-info">
+          <span className={`run-status ${run?.status ?? 'idle'}`}>
+            <svg key={run?.status} className="status-dot" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
+              {run?.status === 'accepted' || run?.status === 'rejected'
+                ? <path d={run.status === 'accepted' ? 'm6 10 3 3 5-6' : 'm7 7 6 6m0-6-6 6'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                : <circle cx="10" cy="10" r="3" fill="currentColor" />}
+            </svg>
+            {status}
+          </span>
+          <span className="step-count">Paso <strong>{run?.step ?? 0}</strong>{machine.kind !== 'tm' && <> · {inputIndex} de {symbols.length} símbolos</>}</span>
+        </div>
+        {run && (
+          <FloatingPanel key={machine.kind} title="Historial" icon="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h6m3-5v5l3 2">
+            <StepHistory trace={props.trace} cursor={props.cursor} onSeek={props.onSeek} />
+          </FloatingPanel>
+        )}
       </div>
       <div className="execution-main" ref={executionRef}>
         {machine.kind !== 'tm' && <div className="input-preview"><div className="symbol-strip" aria-label="Posición en la entrada">{symbols.length ? symbols.map((symbol, index) => <span key={index} className={`symbol-cell ${index < inputIndex ? 'consumed' : index === inputIndex ? 'current-symbol' : ''}`} aria-current={index === inputIndex ? 'step' : undefined}><small>{index + 1}</small>{symbol}</span>) : <span className="empty-symbol">ε <small>cadena vacía</small></span>}<span className="word-end" title="Fin de la entrada">fin</span></div></div>}
@@ -88,10 +143,5 @@ export default function Simulator(props: Props) {
     </div>
     <p className="sr-only" aria-live="polite" aria-atomic="true">{status}{run && `. ${run.message}`}</p>
     {run?.status === 'inconclusive' && <p className="run-notice">{run.message}</p>}
-    <div className="simulation-extras">
-      {run && <details className="step-detail"><summary>Detalle del paso</summary><p className="step-explanation">{run.message}</p></details>}
-      {props.trace.length > 1 && <details className="history"><summary>Historial</summary><ol>{props.trace.slice(Math.max(0, props.cursor - 5), Math.max(6, props.cursor + 1)).map((entry, offset) => { const index = Math.max(0, props.cursor - 5) + offset; return <li key={index}><button className={index === props.cursor ? 'current-history' : ''} onClick={() => props.onSeek(index)}><strong>Paso {entry.step}</strong><span>{entry.message}</span></button></li>; })}</ol></details>}
-      {props.trace.length > 1 && <div className="execution-timeline"><span aria-hidden="true">Paso 0</span><label className="sr-only" htmlFor="execution-timeline">Recorrer pasos calculados</label><input id="execution-timeline" type="range" min={0} max={props.trace.length - 1} step={1} value={props.cursor} aria-valuetext={`Paso ${run?.step ?? 0} de ${props.trace[props.trace.length - 1].step}`} onChange={event => props.onSeek(Number(event.target.value))} /><span aria-hidden="true">{props.trace[props.trace.length - 1].step}</span></div>}
-    </div>
   </section>;
 }

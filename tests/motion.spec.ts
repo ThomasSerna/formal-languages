@@ -93,7 +93,7 @@ test('retroceder, consultar el historial y reiniciar restauran la configuración
   await expect(page.locator('.symbol-cell.consumed')).toHaveCount(2);
   await expect(next).toBeEnabled();
 
-  await page.locator('.history summary').click();
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await page.locator('.history button').filter({ has: page.getByText('Paso 1', { exact: true }) }).click();
   await expect(page.locator('.step-count strong')).toHaveText('1');
   await expect(page.locator('.configuration-panel .state-chip')).toHaveText('q0');
@@ -104,7 +104,8 @@ test('retroceder, consultar el historial y reiniciar restauran la configuración
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
   await expect(page.locator('.step-count strong')).toHaveText('0');
   await expect(page.locator('.symbol-cell.consumed')).toHaveCount(0);
-  await expect(page.locator('.history')).toHaveCount(0);
+  await expect(page.locator('.history button')).toHaveCount(1);
+  await expect(page.locator('.history [aria-current=step] strong')).toHaveText('Paso 0');
   await expect(page.locator('.automaton-transition__pulse')).toHaveCount(0);
   await expect(page.locator('.automaton-state__pulse')).toHaveCount(1);
   await expect(next).toBeEnabled();

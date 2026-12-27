@@ -76,19 +76,21 @@ test('los paneles conservan cálculo, entrada, historial y rama en los cuatro mo
     await page.getByRole('button', { name: 'Paso siguiente', exact: true }).click();
     if (model === 'Pila') await page.getByRole('combobox', { name: 'Rama a inspeccionar', exact: true }).selectOption('1');
     const input = await page.getByLabel('Cadena de entrada', { exact: true }).inputValue();
+    await page.getByRole('button', { name: 'Historial', exact: true }).click();
     const execution = await page.locator('.execution-layout').textContent();
-    await page.locator('.history summary').click();
     const panels = model === 'AFD' || model === 'AFN' ? ['simulation', 'proof', 'formal', 'theory'] : ['simulation', 'formal', 'theory'];
     await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length);
     for (const panel of panels) {
       await page.locator(`#${panel}-toggle`).click();
       await expect(page.locator('.simulator')).toBeHidden();
+      await expect(page.getByRole('dialog', { name: 'Historial' })).toBeHidden();
       expect(await simulator!.evaluate(element => element.isConnected)).toBe(true);
       await page.locator('#simulation-toggle').click();
       await expect(page.getByLabel('Cadena de entrada', { exact: true })).toHaveValue(input);
       await expect(page.locator('.step-count strong')).toHaveText('1');
       await expect(page.locator('.execution-layout')).toHaveText(execution!);
-      await expect(page.locator('.history')).toHaveAttribute('open', '');
+      await expect(page.getByRole('dialog', { name: 'Historial' })).toBeVisible();
+      await expect(page.locator('.history [aria-current=step] strong')).toHaveText('Paso 1');
       if (model === 'Pila') await expect(page.getByRole('combobox', { name: 'Rama a inspeccionar', exact: true })).toHaveValue('1');
     }
   }

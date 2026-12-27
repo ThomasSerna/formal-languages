@@ -36,7 +36,7 @@ test('los bloques apilan y desapilan símbolos repetidos, y restauran el histori
   await previous.click();
   await previous.click();
   await expect(symbols).toHaveText(['A', '⊥']);
-  await page.locator('.history summary').click();
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await page.locator('.history button').filter({ has: page.getByText('Paso 2', { exact: true }) }).click();
   await expect(symbols).toHaveText(['A', 'A', '⊥']);
   await next.click();
@@ -44,7 +44,8 @@ test('los bloques apilan y desapilan símbolos repetidos, y restauran el histori
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
   await expect(symbols).toHaveText(['⊥']);
   await expect(cells.first()).toHaveAccessibleName('⊥, tope');
-  await expect(page.locator('.history')).toHaveCount(0);
+  await expect(page.locator('.history button')).toHaveCount(1);
+  await expect(page.locator('.history [aria-current=step] strong')).toHaveText('Paso 0');
 });
 
 test('la pila sigue la reproducción y respeta cambios de movimiento reducido', async ({ page }) => {
