@@ -1,10 +1,7 @@
-import { useEffect, useState } from 'react';
-import { createRun, stepRun } from '../engine';
-import { EXAMPLES, EXAMPLE_INPUTS } from '../examples';
+import { EXAMPLES } from '../examples';
 import HoverDotsBackground from './HoverDotsBackground';
 
 const machine = EXAMPLES.dfa;
-const start = createRun(machine, EXAMPLE_INPUTS.dfa);
 
 // The two states and their four edges follow the default editable DFA.
 const edges = [
@@ -15,23 +12,8 @@ const edges = [
 ];
 
 export default function LandingDemo() {
-  const [run, setRun] = useState(start);
-  const [playing, setPlaying] = useState(false);
-  const done = run.status === 'accepted';
-  const current = run.configurations[0].stateId;
-
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setTimeout(() => {
-      const next = stepRun(machine, run);
-      setRun(next);
-      if (next.status !== 'running') setPlaying(false);
-    }, 850);
-    return () => window.clearTimeout(timer);
-  }, [playing, run]);
-
   return (
-    <div className="landing-demo" role="group" aria-label={machine.name}>
+    <div className="landing-demo">
       <HoverDotsBackground />
       <svg className="demo-graph" viewBox="0 0 540 268" role="img" aria-label="Autómata de ejemplo. Cada 1 cambia el estado y cada 0 lo mantiene. El estado inicial y de aceptación es q0.">
         <defs>
@@ -46,12 +28,11 @@ export default function LandingDemo() {
         {edges.map(edge => (
           <g key={edge.id}>
             <path className="demo-edge" d={edge.d} markerEnd="url(#demo-arrow)" />
-            {run.transitionIds.includes(edge.id) && <path className="demo-trace" d={edge.d} pathLength="1" />}
             <text x={edge.x} y={edge.y} textAnchor="middle">{edge.symbol}</text>
           </g>
         ))}
         {machine.states.map((state, i) => (
-          <g key={state.id} transform={`translate(${i === 0 ? 136 : 404} 150)`} className={current === state.id ? 'demo-current' : ''}>
+          <g key={state.id} transform={`translate(${i === 0 ? 136 : 404} 150)`} className={machine.initialStateIds.includes(state.id) ? 'demo-initial' : ''}>
             <circle cx="7" cy="7" r="53" fill="url(#demo-lines)" />
             <circle className="demo-node" r="53" />
             {machine.acceptingStateIds.includes(state.id) && <circle r="45" fill="none" stroke="currentColor" strokeWidth="1.8" />}
@@ -59,21 +40,6 @@ export default function LandingDemo() {
           </g>
         ))}
       </svg>
-      <div className="demo-controls">
-        <button type="button" aria-label={playing ? 'Pausar ejemplo' : done ? 'Repetir ejemplo' : 'Reproducir ejemplo'} onClick={() => {
-          if (done) setRun(start);
-          setPlaying(!playing);
-        }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            {done ? <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              : <path d={playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4.7Q7 3 8.6 4L21 12 8.6 20Q7 21 7 19.3Z'} />}
-          </svg>
-        </button>
-        <div className="demo-word" role="group" aria-label={`Cadena ${EXAMPLE_INPUTS.dfa}`}>
-          {run.input.map((symbol, i) => <span key={i} className={i < run.step ? 'read' : ''} aria-current={i === run.step ? 'step' : undefined}>{symbol}</span>)}
-        </div>
-        <span role="status" className={done ? 'demo-result' : 'sr-only'}>{done ? 'Aceptada' : `Paso ${run.step}, estado ${current}`}</span>
-      </div>
     </div>
   );
 }

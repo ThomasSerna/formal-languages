@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FiniteMachine } from '../domain';
 import { LIMITS } from '../domain';
 import { compareLanguage, semanticKey } from '../languages';
-import type { ComparisonResult, LanguageSpec } from '../languages';
+import type { Certificate, ComparisonResult, LanguageSpec } from '../languages';
+import FloatingPanel from './FloatingPanel';
 import './LanguageProof.css';
 
 export type ProofActivity = { kind: 'dfa' | 'nfa'; key: string; states: string[]; transitionIds: string[]; step: number };
@@ -24,15 +25,13 @@ export default function LanguageProof({ machine, active, visible, onHighlight, o
   const [comparison, setComparison] = useState<{ key: string; result: ComparisonResult } | null>(null);
   const [checking, setChecking] = useState(false);
   const [traceIndex, setTraceIndex] = useState(0);
-  const [foundationOpen, setFoundationOpen] = useState(false);
-  const [referencePage, setReferencePage] = useState(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const result = comparison?.key === key ? comparison.result : null;
   const certificate = result?.status === 'equivalent' ? result.certificate : null;
 
   function invalidate() {
     request.current?.abort(); request.current = null;
-    setChecking(false); setComparison(null); setTraceIndex(0); setReferencePage(0);
+    setChecking(false); setComparison(null); setTraceIndex(0);
   }
   useEffect(() => { invalidate(); }, [key]); // A certificate belongs to the mathematical definition, not its layout.
   useEffect(() => () => request.current?.abort(), []);
@@ -108,15 +107,51 @@ export default function LanguageProof({ machine, active, visible, onHighlight, o
         <div className="counterexample-word"><span>Contraejemplo mínimo</span><code>{result.word || 'ε'}</code></div>
         <div className="comparison-lanes" role="group" aria-label="Resultado de la cadena completa"><span>Autómata: <strong>{result.trace.at(-1)?.acceptsLeft ? 'acepta' : 'rechaza'}</strong></span><span>Lenguaje: <strong>{result.trace.at(-1)?.acceptsRight ? 'pertenece' : 'no pertenece'}</strong></span></div>
         <div className="proof-trace"><button type="button" disabled={!traceIndex} onClick={() => setTraceIndex(traceIndex - 1)} aria-label="Anterior en el contraejemplo">Anterior</button><span>Paso {traceIndex} de {result.trace.length - 1} · {result.trace[traceIndex]?.symbol ?? 'ε'}<br /><code>{stateSet(result.trace[traceIndex]?.states ?? [])} ↔ {result.trace[traceIndex]?.referenceLabel}</code></span><button type="button" disabled={traceIndex === result.trace.length - 1} onClick={() => setTraceIndex(traceIndex + 1)} aria-label="Siguiente en el contraejemplo">Siguiente</button></div>
-        {result.trace.length > 1 && <input className="proof-trace-range" type="range" aria-label="Paso del contraejemplo" min="0" max={result.trace.length - 1} value={traceIndex} onChange={event => setTraceIndex(Number(event.target.value))} />}
         {Array.from(result.word).length <= LIMITS.input ? <button type="button" onClick={() => onTryWord(result.word)}>Probar esta cadena</button> : <p>El recorrido completo está disponible aquí; la cadena supera los {LIMITS.input} símbolos del simulador.</p>}
       </div>}
-      <details className="proof-foundation" onToggle={event => setFoundationOpen(event.currentTarget.open)}><summary>Ver fundamento</summary>
+      <FloatingPanel title="Fundamento" label="Ver fundamento" icon="M14 3H5v18h14V8l-5-5Zm0 0v5h5M9 12h6m-6 4h4">
         {mode === 'builder' && result && <code>{notation}</code>}
-        <p>R relaciona configuraciones alcanzables de ambos autómatas. La pareja inicial pertenece a R y cada símbolo lleva una pareja de R a otra pareja de R.</p><p>Por inducción sobre |w|, toda palabra mantiene sus ejecuciones en R. Como la aceptación coincide en cada pareja, se aceptan exactamente las mismas palabras. Los prefijos de referencia no sustituyen esta comprobación universal.</p>
-        {certificate && foundationOpen && <div className="proof-reference"><table><caption>Relación R y transiciones del lenguaje</caption><thead><tr><th>Pareja</th><th>Autómata</th><th>Lenguaje</th><th>Aceptación</th>{certificate.alphabet.map(letter => <th key={letter}>{letter}</th>)}</tr></thead><tbody>{certificate.pairs.slice(referencePage * 50, (referencePage + 1) * 50).map((item, offset) => { const index = referencePage * 50 + offset; return <tr key={index}><th>{index + 1}</th><td>{stateSet(item.left)}</td><td>{item.rightLabel}</td><td>{item.acceptsRight ? 'Sí' : 'No'}</td>{certificate.alphabet.map(letter => <td key={letter}>{item.successors[letter] + 1}</td>)}</tr>; })}</tbody></table>{certificate.pairs.length > 50 && <div className="proof-actions"><button type="button" disabled={referencePage === 0} onClick={() => setReferencePage(referencePage - 1)}>Parejas anteriores</button><span>Página {referencePage + 1} de {Math.ceil(certificate.pairs.length / 50)}</span><button type="button" disabled={(referencePage + 1) * 50 >= certificate.pairs.length} onClick={() => setReferencePage(referencePage + 1)}>Parejas siguientes</button></div>}</div>}
-        <a href="https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec2-6.pdf" target="_blank" rel="noreferrer">Kozen · transición extendida e inducción</a>
-      </details>
+        <p>La relación R incluye la pareja inicial de configuraciones y se conserva al leer el mismo símbolo en ambos autómatas. Por inducción sobre la longitud, toda cadena lleva a una pareja de R.</p>
+        <p>Si en cada pareja ambos aceptan o ambos rechazan, los lenguajes coinciden. Si solo uno acepta, la cadena leída es un contraejemplo.</p>
+        {certificate && <CertificateTable certificate={certificate} stateSet={stateSet} />}
+      </FloatingPanel>
     </div>
   </section>;
+}
+
+function CertificateTable({ certificate, stateSet }: { certificate: Certificate; stateSet: (ids: string[]) => string }) {
+  const [page, setPage] = useState(0);
+  const { alphabet, pairs } = certificate;
+  const pageSize = 50;
+  const start = page * pageSize;
+  const pages = Math.ceil(pairs.length / pageSize);
+  return <>
+    <div className="proof-reference" tabIndex={0} role="region" aria-label="Parejas alcanzables">
+      <table>
+        <caption>Relación R y transiciones del lenguaje</caption>
+        <thead>
+          <tr>
+            <th>Pareja</th><th>Autómata</th><th>Lenguaje</th><th>Aceptación</th>
+            {alphabet.map(letter => <th key={letter}>{letter}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {pairs.slice(start, start + pageSize).map((item, offset) => (
+            <tr key={start + offset}>
+              <th scope="row">{start + offset + 1}</th>
+              <td>{stateSet(item.left)}</td>
+              <td>{item.rightLabel}</td>
+              <td>{item.acceptsRight ? 'Sí' : 'No'}</td>
+              {alphabet.map(letter => <td key={letter}>{item.successors[letter] + 1}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    {pages > 1 && <div className="proof-actions">
+      <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Parejas anteriores</button>
+      <span>Página {page + 1} de {pages}</span>
+      <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Parejas siguientes</button>
+    </div>}
+  </>;
 }

@@ -22,7 +22,7 @@ async function paintedPixels(layer: Locator) {
 }
 
 test('pulsar y arrastrar el fondo crea ondas fijas sin bloquear el paneo', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await pauseClock(page);
   const canvas = page.locator('.graph-canvas');
   const pane = canvas.locator('.react-flow__pane');
@@ -50,7 +50,7 @@ test('pulsar y arrastrar el fondo crea ondas fijas sin bloquear el paneo', async
 });
 
 test('los elementos del autómata, controles y otros punteros no producen ondas', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await pauseClock(page);
   const canvas = page.locator('.graph-canvas');
   const waves = canvas.locator('.canvas-ripples');
@@ -77,7 +77,7 @@ test('los elementos del autómata, controles y otros punteros no producen ondas'
 
 test('las ondas se limpian y respetan cambios de movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('#lab');
+  await page.goto('lab');
   await pauseClock(page);
   const pane = page.locator('.react-flow__pane');
   const waves = page.locator('.canvas-ripples');
@@ -101,7 +101,7 @@ test('las ondas se limpian y respetan cambios de movimiento reducido', async ({ 
 for (const [width, height] of [[1366, 768], [390, 667]]) {
   test(`la textura se expande y desaparece a ${width}×${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
-    await page.goto('#lab');
+    await page.goto('lab');
     await pauseClock(page);
     const layer = page.locator('canvas.canvas-ripples');
     await page.locator('.react-flow__pane').click({ position: { x: 20, y: 120 } });
@@ -125,7 +125,7 @@ for (const [width, height] of [[1366, 768], [390, 667]]) {
 }
 
 test('el canvas se adapta al tamaño y termina cada onda sin borrar las siguientes', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await pauseClock(page);
   const pane = page.locator('.react-flow__pane');
   const layer = page.locator('canvas.canvas-ripples');

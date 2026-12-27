@@ -196,13 +196,13 @@ Los archivos de fuente y su cobertura están registrados en `public/fonts/README
 
 ## Layout
 
-La portada presenta una demostración de AFD que se puede reproducir, pausar y repetir. Cinco accesos ilustrados llevan directamente a los modelos. La cuadrícula pasa de cinco a dos columnas hasta 900px y a una hasta 620px. «Referencias» abre el material del curso en un diálogo.
+La portada presenta un AFD estático sobre una retícula de puntos que reacciona al puntero. El favicon y la marca comparten el mismo SVG. Los cinco accesos ilustrados se elevan 5px al pasar el puntero y se hunden al pulsarlos, con un área de clic fija. La preferencia de movimiento reducido evita el desplazamiento. La cuadrícula pasa de cinco a dos columnas hasta 900px y a una hasta 620px. «Referencias» reúne el material del curso y la bibliografía en un diálogo.
 
 La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Archivo» se agrupan abajo a la derecha en todos los modelos; en gramáticas, la cadena derivada acompaña al título abajo a la izquierda.
 
 El lienzo flexible ocupa el espacio restante sin una columna lateral. Las propiedades flotan en burbujas no modales de (280px) para estados y (320px) para transiciones y configuración, limitadas al ancho del lienzo menos (24px). Se separan (12px) del objeto y de los bordes, cambian de lado cuando falta espacio y se reposicionan al desplazar, ampliar o mover objetos. En pantallas estrechas pueden situarse arriba o abajo del objeto; su cuerpo se desplaza si falta altura.
 
-La bandeja inferior comienza cerrada. Sus botones miden al menos 44px de alto y abren una sola herramienta a la vez. «Probar cadena» muestra el número de detalles de validación si los hay. «Comprobar lenguaje» aparece solo en AFD y AFN. «Definición formal» y «Entender este modelo» completan la bandeja.
+La bandeja inferior comienza cerrada. Sus botones miden al menos 44px de alto y abren una sola herramienta a la vez. «Probar cadena» muestra el número de detalles de validación si los hay. «Comprobar lenguaje» aparece solo en AFD y AFN. «Definición formal» y «Entender este modelo» completan la bandeja. En los autómatas, «Entender este modelo» conserva el nombre accesible y se presenta con un icono de libro.
 
 El contenido tiene desplazamiento propio y una altura máxima de `min(40dvh, 340px)`, salvo la prueba de gramáticas, que admite `min(45dvh, 420px)`. Cambiar de panel conserva el centro y el zoom del grafo, la entrada, el cálculo, el historial, la rama seleccionada y la comprobación del lenguaje. Salir de la simulación pausa la reproducción. El enlace de salto abre la simulación y enfoca la entrada.
 
@@ -282,8 +282,9 @@ El diagrama es operativo y conserva representación textual equivalente.
 - Cada paso produce un pulso de llegada y un trazo sobre las reglas utilizadas durante (220ms). Todas las reglas no deterministas aplicadas se resaltan simultáneamente.
 - El mensaje de paso usa una región `aria-live="polite"`. Los pulsos decorativos están ocultos al árbol accesible y no reciben eventos.
 - La entrada admite escritura o botones de Σ de (44px). El borrado retira un punto de código Unicode completo y ε vacía la entrada; el teclado respeta el límite existente sin truncar el pegado manual.
-- «Reproducir/Pausar» es la acción principal. Anterior, siguiente y reiniciar usan iconos SVG con nombres accesibles; el selector de velocidad conserva las tres opciones. El deslizador recorre solo el historial calculado, pausa al desplazarse y representa pasos, no símbolos consumidos.
-- «Detalle del paso» e «Historial» se despliegan a petición. El resultado, la validación y el motivo de inconclusión permanecen visibles.
+- Los cinco modelos comparten los controles de reproducción. «Anterior» y «Siguiente» flanquean el botón central de reproducción y pausa. Los iconos conservan el nombre accesible al ocultarse las etiquetas en espacios estrechos.
+- «Historial» reúne las explicaciones de todos los pasos calculados en grupos de 50. El paso actual se resalta con `aria-current="step"`. Elegir otro paso pausa la reproducción y restaura la configuración. El resultado, la validación y el motivo de inconclusión permanecen visibles.
+- «Historial» y «Ver fundamento» abren ventanas sin bloquear el lienzo ni el reproductor. El encabezado permite arrastrarlas o moverlas con las flechas. El contenido se desplaza por separado. Esc devuelve el foco al botón de apertura.
 - El ajuste manual de vista dura (240ms); recentrar un estado activo es inmediato. El movimiento reducido interrumpe también un ajuste ya iniciado.
 - El inspector entra en (220ms), con escala (0.94 → 1.01 → 1), y sale en (140ms), con escala final (0.97), desde el borde orientado al objeto o botón que lo abre. El cierre retira la interacción y la exposición accesible inmediatamente; el teclado y el movimiento reducido evitan la animación.
 - Cambiar el objeto inspeccionado acompaña el contenido con una aparición de (160ms); escribir conserva los campos. Avisos y validación usan (160ms) y un desplazamiento de (3px).

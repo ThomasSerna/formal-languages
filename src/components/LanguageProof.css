@@ -35,17 +35,21 @@
 .counterexample-word, .comparison-lanes { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
 .counterexample-word code { overflow-wrap: anywhere; min-width: 0; max-width: 100%; font-size: 18px; }
 .comparison-lanes { margin-block: 8px; }
-.proof-trace { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block: 8px 0; }
+.proof-trace { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block: 8px; }
 .proof-trace > span { min-width: 0; overflow-wrap: anywhere; text-align: center; font-variant-numeric: tabular-nums; }
 .proof-trace button { flex-shrink: 0; min-width: 44px; padding-inline: 8px; }
-.proof-trace-range { display: block; background: transparent; accent-color: var(--activity); padding: 0; border: 0; }
-.proof-foundation { color: var(--muted); }
-.proof-foundation summary { cursor: pointer; min-height: 44px; width: fit-content; align-content: center; color: var(--activity-ink); }
-.proof-foundation a { display: inline-block; margin-top: 8px; }
-.proof-reference { max-width: 100%; overflow: auto; margin-block: 12px; }
-.proof-reference table { border-collapse: collapse; text-align: left; white-space: nowrap; }
-.proof-reference th, .proof-reference td { border-bottom: 1px solid var(--border); padding: 6px 12px; }
-.proof-reference caption { text-align: left; padding-bottom: 8px; }
+.proof-analysis .floating-trigger { margin-block: 10px 8px; }
+.proof-analysis .floating-panel { width: min(536px, 100vw - 24px); }
+.proof-analysis .floating-content { padding: 16px 20px; }
+.proof-analysis .floating-content > code { color: var(--activity-ink); }
+.proof-analysis .floating-content p:first-child { margin-top: 0; }
+.proof-analysis .floating-content p:last-child { margin-bottom: 0; }
+.proof-reference { max-width: 100%; overflow-x: auto; margin-top: 16px; }
+.proof-reference table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; font-size: 14px; }
+.proof-reference th, .proof-reference td { border-bottom: 1px solid var(--border); padding: 7px 10px; }
+.proof-reference thead { background: var(--activity-wash); color: var(--activity-ink); }
+.proof-reference caption { text-align: left; padding-bottom: 8px; font-weight: 650; }
+.proof-reference + .proof-actions { margin-top: 12px; justify-content: space-between; }
 @media (max-width: 1080px) {
   .language-proof { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-inline: 20px; }
   .language-summary, .comparison-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }

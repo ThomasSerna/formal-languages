@@ -20,6 +20,15 @@ import LiquidGlassNavbar from './components/LiquidGlassNavbar';
 import { semanticKey } from './languages';
 
 const KINDS: MachineKind[] = ['dfa', 'nfa', 'pda', 'tm', 'cfg'];
+const HOME_PATH = import.meta.env.BASE_URL;
+const LAB_PATH = `${HOME_PATH}lab`;
+
+function viewFromLocation() {
+  const { pathname, hash } = window.location;
+  return pathname === LAB_PATH || pathname === `${LAB_PATH}/` || pathname === `${LAB_PATH}/index.html` || hash === '#lab'
+    ? 'lab' : 'landing';
+}
+
 type TapeChange = { index: number; before: string | undefined; after: string | undefined };
 type Entry = { run: Run; change?: TapeChange };
 type Simulation = { current: Run; entries: Entry[]; cursor: number };
@@ -67,7 +76,7 @@ function nextStatePosition(states: State[]): { x: number; y: number } {
 }
 
 export default function App() {
-  const [view, setView] = useState<'landing' | 'lab'>(() => window.location.hash === '#lab' ? 'lab' : 'landing');
+  const [view, setView] = useState(viewFromLocation);
   const [machines, setMachines] = useState<Record<MachineKind, Machine>>(() => Object.fromEntries(KINDS.map(kind => [kind, loadDraft(kind) ?? structuredClone(EXAMPLES[kind])])) as Record<MachineKind, Machine>);
   const [kind, setKind] = useState<MachineKind>('dfa');
   const [inputs, setInputs] = useState({ ...EXAMPLE_INPUTS });
@@ -219,23 +228,33 @@ export default function App() {
     (field ?? editorRef.current?.querySelector<HTMLElement>('.close-inspector'))?.focus({ preventScroll: true });
   }, [inspectorOpen, selectedStateId, selectedTransitionId, addingTransition]);
 
+  const syncLocation = useCallback(() => {
+    const next = viewFromLocation();
+    if (next === 'landing') {
+      reset();
+      closeInspector();
+    } else if (window.location.pathname !== LAB_PATH || window.location.hash === '#lab') {
+      // Normalize old bookmarks and the directory URL served by GitHub Pages.
+      window.history.replaceState(null, '', LAB_PATH + window.location.search);
+    }
+    setView(next);
+  }, [reset, closeInspector]);
+
   useEffect(() => {
-    const syncHash = () => setView(window.location.hash === '#lab' ? 'lab' : 'landing');
-    window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
-  }, []);
+    syncLocation();
+    window.addEventListener('popstate', syncLocation);
+    return () => window.removeEventListener('popstate', syncLocation);
+  }, [syncLocation]);
 
   function enterLab(nextKind?: MachineKind) {
     if (nextKind) selectModel(nextKind);
-    window.history.replaceState(null, '', '#lab');
-    setView('lab');
+    window.history.pushState(null, '', LAB_PATH + window.location.search);
+    syncLocation();
   }
 
   function goHome() {
-    reset();
-    closeInspector();
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    setView('landing');
+    window.history.pushState(null, '', HOME_PATH + window.location.search);
+    syncLocation();
   }
 
   async function importFile(file?: File) {
@@ -367,15 +386,19 @@ export default function App() {
           <div className="dock-controls">
             {visiblePanels.map(panel => {
               const showIssues = panel.id === 'simulation' && issues.length > 0;
+              const iconOnly = panel.id === 'theory' && kind !== 'cfg';
               return (
-                <button key={panel.id} id={`${panel.id}-toggle`} className="text-button" aria-label={panel.label}
+                <button key={panel.id} id={`${panel.id}-toggle`} className={iconOnly ? 'text-button dock-icon-only' : 'text-button'}
+                  aria-label={panel.label} title={iconOnly ? panel.label : undefined}
                   aria-describedby={showIssues ? 'simulation-validation-count' : undefined}
                   aria-expanded={activePanel === panel.id} aria-controls={`${panel.id}-content`} onClick={() => togglePanel(panel.id)}>
                   <svg className="dock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
                     <path d={panel.icon} />
                   </svg>
-                  <span className="dock-label-full">{panel.label}</span>
-                  <span className="dock-label-compact" aria-hidden="true">{panel.compact}</span>
+                  {!iconOnly && <>
+                    <span className="dock-label-full">{panel.label}</span>
+                    <span className="dock-label-compact" aria-hidden="true">{panel.compact}</span>
+                  </>}
                   {showIssues && <span id="simulation-validation-count" className="validation-count">{issues.length} {issues.length === 1 ? 'detalle' : 'detalles'}</span>}
                 </button>
               );
@@ -386,7 +409,7 @@ export default function App() {
           <div id="simulation-content" ref={setSimulationPanel} className="dock-content cfg-simulation-panel" role="region" aria-labelledby="simulation-toggle" hidden={activePanel !== 'simulation'} />
         ) : <div id="simulation-content" className="dock-content" role="region" aria-labelledby="simulation-toggle" hidden={activePanel !== 'simulation'}>
         {issues.length > 0 && <details className="validation" open><summary>Completa el modelo antes de ejecutar · {issues.length} {issues.length === 1 ? 'detalle' : 'detalles'}</summary><ul>{issues.slice(0, 12).map((issue, index) => <li key={index}><button onClick={() => { if (issue.transitionId) selectTransition(issue.transitionId); else if (issue.stateId) selectState(issue.stateId); else showModel(); }}>{issue.message}</button></li>)}</ul>{issues.length > 12 && <p>Hay {issues.length - 12} detalles adicionales. Completa los primeros para continuar.</p>}</details>}
-        <Simulator machine={machine} input={input} onInput={value => { reset(); setInputs(current => ({ ...current, [kind]: value })); }} run={run} error={inputError || (issues.length ? 'Completa los detalles del modelo que aparecen arriba.' : null)} playing={playing} speed={speed} onSpeed={setSpeed} onNext={() => { setPlaying(false); nextStep(); }} onPrevious={() => { setPlaying(false); setSimulation(previous => previous && previous.cursor > 0 ? seekSimulation(previous, previous.cursor - 1) : previous); }} onReset={reset} onTogglePlay={() => setPlaying(value => !value)} trace={simulation?.entries.map(entry => ({ step: entry.run.step, status: entry.run.status, message: entry.run.message })) ?? []} cursor={simulation?.cursor ?? 0} onSeek={index => { setPlaying(false); setSimulation(previous => previous ? seekSimulation(previous, index) : null); }} />
+        <Simulator machine={machine} input={input} onInput={value => { reset(); setInputs(current => ({ ...current, [kind]: value })); }} run={run} error={inputError || (issues.length ? 'Completa los detalles del modelo que aparecen arriba.' : null)} playing={playing} speed={speed} onSpeed={setSpeed} onNext={() => { setPlaying(false); nextStep(); }} onPrevious={() => { setPlaying(false); setSimulation(previous => previous && previous.cursor > 0 ? seekSimulation(previous, previous.cursor - 1) : previous); }} onReset={reset} onTogglePlay={() => setPlaying(value => !value)} trace={simulation?.entries ?? (run ? [{ run }] : [])} cursor={simulation?.cursor ?? 0} onSeek={index => { setPlaying(false); setSimulation(previous => previous ? seekSimulation(previous, index) : null); }} />
         </div>}
         <div id="proof-content" className="dock-content" role="region" aria-labelledby="proof-toggle" hidden={!hasProof || activePanel !== 'proof'}>
           {(['dfa', 'nfa'] as const).map(model => {
@@ -399,7 +422,7 @@ export default function App() {
           <div id="formal-reference"><FormalDefinition machine={machine} onSelectState={selectState} onSelectTransition={selectTransition} /></div>
         </div>
         <div id="theory-content" className="dock-content reference-content" role="region" aria-labelledby="theory-toggle" hidden={activePanel !== 'theory'}>
-          <div className="theory"><p><strong>{MODEL_NAMES[kind]}.</strong> {kind === 'dfa' ? 'Tiene exactamente una transición por cada par estado–símbolo. Un estado final solo acepta cuando ya no queda entrada. Durante la construcción puedes guardar un borrador incompleto; para ejecutarlo, δ debe estar definida en todo Q × Σ.' : kind === 'nfa' ? 'Mantiene un conjunto de estados posibles, comenzando por S. Cada símbolo actualiza ese conjunto. La clausura ε añade todos los estados alcanzables sin consumir entrada, incluso al inicio y al final. Se acepta si algún estado activo pertenece a F al terminar la cadena.' : kind === 'pda' ? 'La configuración incluye estado, entrada pendiente y contenido de la pila. Una transición retira el tope A y lo reemplaza por una palabra γ de Γ*. El extremo izquierdo de γ queda arriba. ε permite no leer entrada o retirar sin reemplazar; no significa que se pueda ignorar el tope. Aquí aceptamos por estado final con la entrada consumida, aunque la pila no esté vacía.' : kind === 'tm' ? 'Tiene una cinta infinita hacia la derecha. La configuración inicial pone el cabezal sobre el marcador ⊢ y la entrada a su derecha; las otras celdas contienen blanco ␣. Una regla lee, escribe, mueve L o R y cambia de estado. El marcador nunca se sobrescribe ni se cruza. Alcanzar t acepta; alcanzar r rechaza. Una ejecución puede no terminar.' : 'G = (N, Σ, P, S) consta de un conjunto finito de no terminales N, un conjunto disjunto de terminales Σ, un símbolo inicial S ∈ N y producciones P ⊆ N × (N ∪ Σ)*. Un paso de derivación β A γ → β α γ sustituye el no terminal A por α cuando (A → α) ∈ P. El lenguaje generado es L(G) = {x ∈ Σ* | S →* x}. La derivación más a la izquierda (→_L) expande siempre el no terminal situado más a la izquierda; la más a la derecha (→_R), el situado más a la derecha. Todo árbol de derivación tiene por frontera (yield) la secuencia de sus hojas terminales de izquierda a derecha; la gramática es ambigua si una cadena admite dos o más árboles de derivación distintos.'}</p><p>ε es la cadena vacía; ∅ es un conjunto sin elementos.{kind !== 'cfg' && ' Un resultado inconcluso indica que la simulación alcanzó un límite de recursos, y no demuestra rechazo.'}</p><details className="theory-sources"><summary>Fuentes</summary><a href="https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec7-12.pdf" target="_blank" rel="noreferrer">Kozen · Automata and Computability</a><a href="https://sites.google.com/site/sergiosramirezrico/eafit/si2002-st0270?authuser=0" target="_blank" rel="noreferrer">Material del curso</a></details></div>
+          <div className="theory"><p><strong>{MODEL_NAMES[kind]}.</strong> {kind === 'dfa' ? 'Tiene exactamente una transición por cada par estado–símbolo. Un estado final solo acepta cuando ya no queda entrada. Durante la construcción puedes guardar un borrador incompleto; para ejecutarlo, δ debe estar definida en todo Q × Σ.' : kind === 'nfa' ? 'Mantiene un conjunto de estados posibles, comenzando por S. Cada símbolo actualiza ese conjunto. La clausura ε añade todos los estados alcanzables sin consumir entrada, incluso al inicio y al final. Se acepta si algún estado activo pertenece a F al terminar la cadena.' : kind === 'pda' ? 'La configuración incluye estado, entrada pendiente y contenido de la pila. Una transición retira el tope A y lo reemplaza por una palabra γ de Γ*. El extremo izquierdo de γ queda arriba. ε permite no leer entrada o retirar sin reemplazar; no significa que se pueda ignorar el tope. Aquí aceptamos por estado final con la entrada consumida, aunque la pila no esté vacía.' : kind === 'tm' ? 'Tiene una cinta infinita hacia la derecha. La configuración inicial pone el cabezal sobre el marcador ⊢ y la entrada a su derecha; las otras celdas contienen blanco ␣. Una regla lee, escribe, mueve L o R y cambia de estado. El marcador nunca se sobrescribe ni se cruza. Alcanzar t acepta; alcanzar r rechaza. Una ejecución puede no terminar.' : 'G = (N, Σ, P, S) consta de un conjunto finito de no terminales N, un conjunto disjunto de terminales Σ, un símbolo inicial S ∈ N y producciones P ⊆ N × (N ∪ Σ)*. Un paso de derivación β A γ → β α γ sustituye el no terminal A por α cuando (A → α) ∈ P. El lenguaje generado es L(G) = {x ∈ Σ* | S →* x}. La derivación más a la izquierda (→_L) expande siempre el no terminal situado más a la izquierda; la más a la derecha (→_R), el situado más a la derecha. Todo árbol de derivación tiene por frontera (yield) la secuencia de sus hojas terminales de izquierda a derecha; la gramática es ambigua si una cadena admite dos o más árboles de derivación distintos.'}</p><p>ε es la cadena vacía; ∅ es un conjunto sin elementos.{kind !== 'cfg' && ' Un resultado inconcluso indica que la simulación alcanzó un límite de recursos, y no demuestra rechazo.'}</p></div>
         </div>
         </div>
       </section>

@@ -126,7 +126,7 @@ export default function TmTableEditor({
               >
                 <table className="tm-table">
                   <caption className="sr-only">
-                    Tabla de transición de {machine.name || 'la máquina de Turing'} según notación de Kozen
+                    Tabla de transición de {machine.name || 'la máquina de Turing'}
                   </caption>
                   <thead>
                     <tr>
