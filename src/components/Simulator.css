@@ -13,8 +13,7 @@
 .input-alphabet > span { flex-shrink: 0; padding-right: 4px; color: var(--muted); font-size: 15px; }
 .input-alphabet button { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 6px 10px; border-radius: 10px; border-color: var(--border); background: var(--ground); font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-size: 16px; }
 .simulator > .form-error { margin-top: 8px; padding: 7px 10px; }
-.run-overview { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.run-info { display: flex; flex-direction: column; gap: 4px; }
+.run-info { grid-area: status; display: flex; flex-direction: column; gap: 4px; }
 .run-status { display: inline-flex; align-items: center; gap: 7px; color: var(--activity-ink); font-size: 16px; font-weight: 650; }
 .run-status.idle { color: var(--muted); }
 .run-status.accepted { color: var(--accepted); }
@@ -23,7 +22,18 @@
 .run-status:is(.accepted, .rejected, .inconclusive) .status-dot { animation: result-confirm 220ms var(--ease-out); }
 .step-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .step-count strong { color: var(--ink); }
-.execution-layout { display: grid; grid-template-columns: 268px minmax(0, 1fr) minmax(160px, 18%); align-items: center; gap: 20px; margin-top: 10px; padding: 12px 16px; border-radius: 14px; background: var(--ground); }
+.execution-layout {
+  display: grid;
+  grid-template-areas: "status input history config";
+  grid-template-columns: 176px minmax(0, 1fr) auto minmax(160px, 18%);
+  align-items: center;
+  gap: 20px;
+  margin-top: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ground);
+}
+.execution-main { grid-area: input; }
 .execution-main, .input-preview { min-width: 0; }
 .symbol-strip { position: relative; display: flex; align-items: stretch; gap: 5px; min-height: 46px; overflow-x: auto; overscroll-behavior-inline: contain; }
 .symbol-cell { display: flex; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 38px; padding: 3px 5px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink); background: var(--paper); font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-size: 17px; font-weight: 600; line-height: 1.1; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
@@ -34,13 +44,18 @@
 .empty-symbol { display: inline-flex; align-items: center; gap: 12px; color: var(--activity-ink); font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-size: 23px; }
 .empty-symbol small { color: var(--muted); font-family: 'Source Sans 3', sans-serif; font-size: 13px; }
 .run-notice { margin-top: 8px; color: var(--inconclusive); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.configuration-panel { min-width: 0; padding-left: 20px; border-left: 1px solid var(--border); }
+.configuration-panel { grid-area: config; min-width: 0; padding-left: 20px; border-left: 1px solid var(--border); }
 .configuration-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
 .configuration-heading strong { color: var(--ink); font-size: 13px; font-weight: 650; }
 .state-chips { display: flex; flex-wrap: wrap; gap: 5px; color: var(--activity-ink); }
 .state-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; max-width: 100%; padding: 3px 9px; border: 1px solid var(--activity); border-radius: 9px; color: var(--activity-ink); background: var(--activity-wash); font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-size: 16px; overflow-wrap: anywhere; }
 .state-chip.large { font-size: 19px; }
-.simulator-pda .execution-layout { grid-template-columns: 268px minmax(0, 1fr) minmax(180px, 20%) 150px; align-items: start; }
+.simulator-pda .execution-layout {
+  grid-template-areas: "status input history config stack";
+  grid-template-columns: 176px minmax(0, 1fr) auto minmax(180px, 20%) 150px;
+  align-items: start;
+}
+.stack-panel { grid-area: stack; }
 .simulator-pda .branch-panel { width: 100%; max-width: 260px; }
 .branch-label { display: block; margin: 0; }
 .branch-label select { min-height: 44px; padding: 6px 8px; font-size: 14px; text-overflow: ellipsis; }
@@ -65,7 +80,19 @@
 .configuration-value, .head-label { animation: configuration-update 220ms var(--ease-out); }
 @keyframes configuration-update { from { opacity: .55; } to { opacity: 1; } }
 @keyframes result-confirm { from { transform: scale(1.8); } to { transform: scale(1); } }
-.run-overview .floating-content { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.execution-layout .floating-trigger {
+  grid-area: history;
+  justify-self: end;
+  min-height: 34px;
+  padding: 4px 8px;
+  gap: 5px;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+}
+.execution-layout .floating-trigger svg { width: 16px; height: 16px; }
+.execution-layout .floating-trigger[aria-expanded=true] { border-color: var(--activity); background: transparent; }
+.execution-layout .floating-content { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .history { margin: 0; padding: 4px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .history li + li { margin-top: 4px; }
 .history button {
@@ -85,13 +112,18 @@
 .history button[aria-current=step] { background: var(--activity-wash); color: var(--activity-ink); border-color: #95b6a3; }
 .history button:focus-visible { outline-offset: -3px; }
 
+@media (min-width: 941px) {
+  .simulator-pda .floating-trigger { margin-top: 6px; }
+}
+@media (pointer: coarse) {
+  .execution-layout .floating-trigger { position: relative; }
+  .execution-layout .floating-trigger::after { content: ''; position: absolute; inset: -6px 0; }
+}
 @media (max-width: 940px) {
   .simulator { padding: 10px 20px; }
   .simulation-top { flex-direction: column; align-items: stretch; gap: 6px; }
-  .run-overview { grid-column: 1 / -1; }
-  .execution-layout { grid-template-columns: minmax(0, 1fr) fit-content(32%); gap: 10px; }
-  .simulator-pda .execution-layout { grid-template-columns: minmax(0, 1fr) 146px; }
-  .simulator-pda .execution-main { grid-column: 1 / -1; }
+  .execution-layout { grid-template-areas: "status history" "input config"; grid-template-columns: minmax(0, 1fr) fit-content(32%); gap: 10px; }
+  .simulator-pda .execution-layout { grid-template-areas: "status history" "input input" "config stack"; grid-template-columns: minmax(0, 1fr) 146px; }
   .configuration-panel { padding-left: 10px; }
   .branch-panel { padding: 0; border: 0; }
 }
@@ -102,7 +134,6 @@
   .execution-layout { padding: 8px 10px; gap: 6px 8px; }
   .run-status { font-size: 14px; }
   .step-count { font-size: 12px; }
-  .run-overview .floating-trigger { padding-inline: 8px; gap: 5px; }
   .symbol-cell { width: 34px; }
   .tape-cell { min-width: 38px; }
 }

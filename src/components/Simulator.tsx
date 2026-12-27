@@ -102,29 +102,27 @@ export default function Simulator(props: Props) {
     </div>
     {error && <p className="form-error" id="input-error" role="alert">{error}</p>}
     <div className="execution-layout">
-      <div className="run-overview">
-        <div className="run-info">
-          <span className={`run-status ${run?.status ?? 'idle'}`}>
-            <svg key={run?.status} className="status-dot" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
-              {run?.status === 'accepted' || run?.status === 'rejected'
-                ? <path d={run.status === 'accepted' ? 'm6 10 3 3 5-6' : 'm7 7 6 6m0-6-6 6'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                : <circle cx="10" cy="10" r="3" fill="currentColor" />}
-            </svg>
-            {status}
-          </span>
-          <span className="step-count">Paso <strong>{run?.step ?? 0}</strong>{machine.kind !== 'tm' && <> · {inputIndex} de {symbols.length} símbolos</>}</span>
-        </div>
-        {run && (
-          <FloatingPanel key={machine.kind} title="Historial" icon="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h6m3-5v5l3 2">
-            <StepHistory trace={props.trace} cursor={props.cursor} onSeek={props.onSeek} />
-          </FloatingPanel>
-        )}
+      <div className="run-info">
+        <span className={`run-status ${run?.status ?? 'idle'}`}>
+          <svg key={run?.status} className="status-dot" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
+            {run?.status === 'accepted' || run?.status === 'rejected'
+              ? <path d={run.status === 'accepted' ? 'm6 10 3 3 5-6' : 'm7 7 6 6m0-6-6 6'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              : <circle cx="10" cy="10" r="3" fill="currentColor" />}
+          </svg>
+          {status}
+        </span>
+        <span className="step-count">Paso <strong>{run?.step ?? 0}</strong>{machine.kind !== 'tm' && <> · {inputIndex} de {symbols.length} símbolos</>}</span>
       </div>
       <div className="execution-main" ref={executionRef}>
         {machine.kind !== 'tm' && <div className="input-preview"><div className="symbol-strip" aria-label="Posición en la entrada">{symbols.length ? symbols.map((symbol, index) => <span key={index} className={`symbol-cell ${index < inputIndex ? 'consumed' : index === inputIndex ? 'current-symbol' : ''}`} aria-current={index === inputIndex ? 'step' : undefined}><small>{index + 1}</small>{symbol}</span>) : <span className="empty-symbol">ε <small>cadena vacía</small></span>}<span className="word-end" title="Fin de la entrada">fin</span></div></div>}
         {machine.kind === 'tm' && config && <div className="tape-area"><div className="configuration-heading"><strong>Cinta de trabajo</strong><span>Cabezal en {config.head ?? 0}</span></div><div className="tape" aria-label="Cinta y posición del cabezal">{Array.from({ length: 12 }, (_, offset) => Math.max(0, (config.head ?? 0) - 4) + offset).map(index => { const value = config.tape?.[index] ?? (index === 0 ? machine.leftMarker : machine.blankSymbol); return <div key={index} className={`tape-cell ${index === config.head ? 'head-cell' : ''}`} aria-label={`Celda ${index}: ${value}${index === config.head ? ', cabezal' : ''}`}><small>{index}</small><span key={value} className="configuration-value">{value}</span>{index === config.head && <b key={motionKey} className="head-label">cabezal</b>}</div>; })}<span className="tape-continuation" aria-label="La cinta continúa a la derecha">···</span></div></div>}
       </div>
+      {run && (
+        <FloatingPanel key={machine.kind} title="Historial" icon="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h6m3-5v5l3 2">
+          <StepHistory trace={props.trace} cursor={props.cursor} onSeek={props.onSeek} />
+        </FloatingPanel>
+      )}
       <div className={`configuration-panel${machine.kind === 'pda' ? ' branch-panel' : ''}`}><div className="configuration-heading"><strong>{machine.kind === 'nfa' ? 'Estados activos' : machine.kind === 'pda' ? 'Ramas' : 'Estado actual'}</strong>{machine.kind === 'pda' && <span>{run?.configurations.length ?? 0} activas</span>}</div>
         {machine.kind === 'nfa' ? <div className="state-chips">{run?.configurations.length ? run.configurations.map(item => <span className="state-chip" key={item.stateId}><span key={motionKey} className="configuration-value">{stateName(machine, item.stateId)}</span></span>) : <code>∅</code>}</div> : machine.kind === 'pda' ? <>
           {!!run?.configurations.length && <label className="branch-label"><span className="sr-only">Rama a inspeccionar</span><select value={branch} onChange={event => setBranch(Number(event.target.value))}>{run.configurations.map((item, index) => <option value={index} key={index}>{index + 1}. {stateName(machine, item.stateId)} · posición {item.inputIndex}</option>)}</select></label>}
