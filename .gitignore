@@ -6,3 +6,4 @@ playwright-report/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/live/
+/AGENTS.md
