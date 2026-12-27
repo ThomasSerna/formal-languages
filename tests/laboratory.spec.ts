@@ -28,6 +28,7 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(refsBtn).toBeFocused();
 
   await landing.locator('.landing-model-card').first().click();
+  await expect(page).toHaveURL('lab');
   await expect(page.locator('.editor-screen')).toBeVisible();
   await expect(page.locator('.app-header, .brand, #nimbus-refract, .react-flow__attribution')).toHaveCount(0);
   await expect(page.locator('.liquid-navbar-shell')).toBeVisible();
@@ -53,10 +54,31 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(afnButton.locator('.letter-swap__slot')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Inicio', exact: true }).click();
+  await expect(page).toHaveURL('./');
   await expect(landing).toBeVisible();
 
   await landing.getByRole('button', { name: 'Abrir laboratorio' }).click();
+  await expect(page).toHaveURL('lab');
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
+});
+
+test('el laboratorio admite recarga, navegación del navegador y enlaces anteriores', async ({ page }) => {
+  await page.goto('?origen=curso');
+  await page.getByRole('button', { name: 'Abrir laboratorio' }).click();
+  await expect(page).toHaveURL('lab?origen=curso');
+  await page.goBack();
+  await expect(page.locator('.landing-screen')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('.editor-screen')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.editor-screen')).toBeVisible();
+  await expect(page).toHaveURL('lab?origen=curso');
+
+  for (const path of ['lab/', 'lab/index.html', '#lab']) {
+    await page.goto(path);
+    await expect(page.locator('.editor-screen')).toBeVisible();
+    await expect(page).toHaveURL('lab');
+  }
 });
 
 for (const width of [320, 390, 768, 1024]) {
@@ -101,7 +123,7 @@ test('el grafo es una ilustración y las teclas de modelo se elevan sin mover el
 
 test('el ejemplo AFD avanza, retrocede y acepta; la entrada inválida explica el error', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('#lab');
+  await page.goto('lab');
   await expect(page.locator('.graph-watermark')).toHaveText('Cantidad par de unos');
   await expect(page.locator('.simulator')).toBeHidden();
   expect((await page.locator('.graph-canvas').boundingBox())!.height).toBeGreaterThan(550);
@@ -129,7 +151,7 @@ test('el ejemplo AFD avanza, retrocede y acepta; la entrada inválida explica el
 });
 
 test('los cuatro modelos ejecutan; Turing restaura la cinta al retroceder una escritura', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('#simulation-toggle').click();
   await page.getByRole('button', { name: /^AFN / }).click();
   await expect(page.locator('.state-chips .state-chip')).toHaveCount(2);
@@ -156,7 +178,7 @@ test('los cuatro modelos ejecutan; Turing restaura la cinta al retroceder una es
 });
 
 test('crear un grafo desde cero, editar roles y conservar el borrador', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('.file-menu > summary').click();
   await page.getByRole('button', { name: 'Crear desde cero', exact: true }).click();
   await page.getByRole('button', { name: 'Abrir lienzo vacío' }).click();
@@ -181,7 +203,7 @@ test('crear un grafo desde cero, editar roles y conservar el borrador', async ({
 });
 
 test('exportar e importar JSON y preservar el grafo ante un archivo inválido', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   const downloadPromise = page.waitForEvent('download');
   await page.locator('.file-menu > summary').click();
   await page.getByRole('button', { name: 'Exportar JSON', exact: true }).click();
@@ -205,7 +227,7 @@ test('un fallo al guardar se mantiene visible al reemplazar el borrador', async 
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Sin espacio', 'QuotaExceededError'); };
   });
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('.file-menu > summary').click();
   await page.getByRole('button', { name: 'Crear desde cero', exact: true }).click();
   await page.getByRole('button', { name: 'Abrir lienzo vacío' }).click();
@@ -215,7 +237,7 @@ test('un fallo al guardar se mantiene visible al reemplazar el borrador', async 
 });
 
 test('Archivo se opera por teclado y cierra al elegir, pulsar Escape o tocar fuera', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   const menu = page.locator('.file-menu');
   const summary = menu.locator('summary');
   await summary.focus();
@@ -242,7 +264,7 @@ test('Archivo se opera por teclado y cierra al elegir, pulsar Escape o tocar fue
 
 test('los avisos del modelo y las referencias respetan el editor y la barra inferior', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('#lab');
+  await page.goto('lab');
   const configure = page.getByRole('button', { name: 'Configurar modelo', exact: true });
   const popup = page.getByRole('dialog', { name: 'Inspector del autómata' });
   await configure.click();
@@ -280,7 +302,7 @@ test('los avisos del modelo y las referencias respetan el editor y la barra infe
 
 test('en móvil abrir el modelo o seleccionar un estado lleva el inspector a la vista', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 667 });
-  await page.goto('#lab');
+  await page.goto('lab');
   const popup = page.getByRole('dialog', { name: 'Inspector del autómata' });
   await page.getByRole('button', { name: 'Configurar modelo', exact: true }).click();
   await expect(popup.getByRole('heading', { name: 'Modelo', exact: true })).toBeInViewport();
@@ -299,7 +321,7 @@ for (const width of [390, 768, 1366]) {
   test(`sin desbordamiento y con operación por teclado a ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('#lab');
+    await page.goto('lab');
     await page.locator('#simulation-toggle').click();
     for (const model of ['AFD', 'AFN', 'Pila', 'Turing']) {
       await page.getByRole('button', { name: new RegExp(`^${model}(?:\\s|$)`) }).click();

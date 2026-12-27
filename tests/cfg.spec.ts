@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function openGrammar(page: Page) {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.getByRole('button', { name: /^GLC\b/ }).click();
 }
 

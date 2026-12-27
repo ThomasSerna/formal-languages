@@ -20,6 +20,15 @@ import LiquidGlassNavbar from './components/LiquidGlassNavbar';
 import { semanticKey } from './languages';
 
 const KINDS: MachineKind[] = ['dfa', 'nfa', 'pda', 'tm', 'cfg'];
+const HOME_PATH = import.meta.env.BASE_URL;
+const LAB_PATH = `${HOME_PATH}lab`;
+
+function viewFromLocation() {
+  const { pathname, hash } = window.location;
+  return pathname === LAB_PATH || pathname === `${LAB_PATH}/` || pathname === `${LAB_PATH}/index.html` || hash === '#lab'
+    ? 'lab' : 'landing';
+}
+
 type TapeChange = { index: number; before: string | undefined; after: string | undefined };
 type Entry = { run: Run; change?: TapeChange };
 type Simulation = { current: Run; entries: Entry[]; cursor: number };
@@ -67,7 +76,7 @@ function nextStatePosition(states: State[]): { x: number; y: number } {
 }
 
 export default function App() {
-  const [view, setView] = useState<'landing' | 'lab'>(() => window.location.hash === '#lab' ? 'lab' : 'landing');
+  const [view, setView] = useState(viewFromLocation);
   const [machines, setMachines] = useState<Record<MachineKind, Machine>>(() => Object.fromEntries(KINDS.map(kind => [kind, loadDraft(kind) ?? structuredClone(EXAMPLES[kind])])) as Record<MachineKind, Machine>);
   const [kind, setKind] = useState<MachineKind>('dfa');
   const [inputs, setInputs] = useState({ ...EXAMPLE_INPUTS });
@@ -219,23 +228,33 @@ export default function App() {
     (field ?? editorRef.current?.querySelector<HTMLElement>('.close-inspector'))?.focus({ preventScroll: true });
   }, [inspectorOpen, selectedStateId, selectedTransitionId, addingTransition]);
 
+  const syncLocation = useCallback(() => {
+    const next = viewFromLocation();
+    if (next === 'landing') {
+      reset();
+      closeInspector();
+    } else if (window.location.pathname !== LAB_PATH || window.location.hash === '#lab') {
+      // Normalize old bookmarks and the directory URL served by GitHub Pages.
+      window.history.replaceState(null, '', LAB_PATH + window.location.search);
+    }
+    setView(next);
+  }, [reset, closeInspector]);
+
   useEffect(() => {
-    const syncHash = () => setView(window.location.hash === '#lab' ? 'lab' : 'landing');
-    window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
-  }, []);
+    syncLocation();
+    window.addEventListener('popstate', syncLocation);
+    return () => window.removeEventListener('popstate', syncLocation);
+  }, [syncLocation]);
 
   function enterLab(nextKind?: MachineKind) {
     if (nextKind) selectModel(nextKind);
-    window.history.replaceState(null, '', '#lab');
-    setView('lab');
+    window.history.pushState(null, '', LAB_PATH + window.location.search);
+    syncLocation();
   }
 
   function goHome() {
-    reset();
-    closeInspector();
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    setView('landing');
+    window.history.pushState(null, '', HOME_PATH + window.location.search);
+    syncLocation();
   }
 
   async function importFile(file?: File) {

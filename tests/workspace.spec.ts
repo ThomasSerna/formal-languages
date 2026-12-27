@@ -10,7 +10,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
   test(`lienzo y burbujas sin desbordamiento a ${width}×${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('#lab');
+    await page.goto('lab');
     const canvas = page.locator('.graph-canvas');
     const toggle = page.locator('#simulation-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -64,7 +64,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
 }
 
 test('los paneles conservan cálculo, entrada, historial y rama en los cuatro modelos', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('#simulation-toggle').click();
   const simulator = await page.locator('.simulator').elementHandle();
   for (const model of ['AFD', 'AFN', 'Pila', 'Turing']) {
@@ -91,7 +91,7 @@ test('los paneles conservan cálculo, entrada, historial y rama en los cuatro mo
 });
 
 test('los cuatro paneles son exclusivos y se abren con teclado', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   for (const [index, panel] of ['simulation', 'proof', 'formal', 'theory'].entries()) {
     const toggle = page.locator(`#${panel}-toggle`);
     await toggle.focus();
@@ -108,7 +108,7 @@ test('los cuatro paneles son exclusivos y se abren con teclado', async ({ page }
 });
 
 test('la referencia seleccionada permanece abierta y cambia con el modelo', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   const models = [
     ['AFD', 'M = (Q, Σ, δ, s, F)', 'Autómata finito determinista.'],
     ['AFN', 'N = (Q, Σ, Δ, S, F)', 'Autómata finito no determinista.'],
@@ -132,7 +132,7 @@ test('la referencia seleccionada permanece abierta y cambia con el modelo', asyn
 test('la burbuja cambia de lado en el borde y sigue el desplazamiento del lienzo', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('#lab');
+  await page.goto('lab');
   const canvas = page.locator('.graph-canvas');
   const state = canvas.locator('.react-flow__node[data-id="q0"]');
   const bounds = (await canvas.boundingBox())!;
@@ -157,7 +157,7 @@ test('la burbuja cambia de lado en el borde y sigue el desplazamiento del lienzo
 });
 
 test('el enlace de salto abre la bandeja y plegarla pausa la reproducción', async ({ page }) => {
-  await page.goto('#lab');
+  await page.goto('lab');
   await page.locator('#formal-toggle').click();
   await page.locator('.skip-link').focus();
   await page.keyboard.press('Enter');
@@ -189,7 +189,7 @@ test('el enlace de salto abre la bandeja y plegarla pausa la reproducción', asy
 
 test('los botones de roles conservan la multiplicidad de cada modelo', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('#lab');
+  await page.goto('lab');
   for (const model of ['AFD', 'AFN', 'Pila', 'Turing']) {
     await page.getByRole('button', { name: new RegExp(`^${model}\\b`) }).click();
     await page.getByRole('button', { name: 'Ajustar todos los estados a la vista', exact: true }).click();
