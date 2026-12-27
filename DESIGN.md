@@ -202,12 +202,12 @@ La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px pa
 
 El lienzo flexible ocupa el espacio restante sin una columna lateral. Las propiedades flotan en burbujas no modales de (280px) para estados y (320px) para transiciones y configuración, limitadas al ancho del lienzo menos (24px). Se separan (12px) del objeto y de los bordes, cambian de lado cuando falta espacio y se reposicionan al desplazar, ampliar o mover objetos. En pantallas estrechas pueden situarse arriba o abajo del objeto; su cuerpo se desplaza si falta altura.
 
-La bandeja inferior comienza cerrada. Sus botones miden al menos 44px de alto y abren una sola herramienta a la vez. «Probar cadena» muestra el número de detalles de validación si los hay. «Comprobar lenguaje» aparece solo en AFD y AFN. «Definición formal» y «Entender este modelo» completan la bandeja. En los autómatas, «Entender este modelo» conserva el nombre accesible y se presenta con un icono de libro.
+La bandeja inferior comienza cerrada. Sus botones miden al menos 44px de alto. «Probar cadena», «Comprobar lenguaje» y «Definición formal» abren un panel a la vez. «Probar cadena» muestra el número de detalles de validación si los hay. «Comprobar lenguaje» aparece solo en AFD y AFN. En los cinco modelos, el icono de libro abre «Entender este modelo» en una ventana independiente y conserva su nombre accesible. En GLC, los botones se agrupan a la derecha.
 
 El contenido tiene desplazamiento propio y una altura máxima de `min(40dvh, 340px)`, salvo la prueba de gramáticas, que admite `min(45dvh, 420px)`. Cambiar de panel conserva el centro y el zoom del grafo, la entrada, el cálculo, el historial, la rama seleccionada y la comprobación del lenguaje. Salir de la simulación pausa la reproducción. El enlace de salto abre la simulación y enfoca la entrada.
 
-- Hasta 1070px, la bandeja muestra «Probar», «Comprobar», «Definición» y «Modelo» y conserva los nombres accesibles completos. Hasta 850px, la leyenda del grafo queda sobre los botones.
-- Hasta 600px, los controles de edición del grafo comparten una fila y los botones de la bandeja muestran solo texto.
+- Hasta 1070px, la bandeja abrevia las etiquetas a «Probar», «Comprobar» y «Definición» y conserva los nombres accesibles completos. Hasta 850px, la leyenda del grafo queda sobre los botones.
+- Hasta 600px, los controles de edición del grafo comparten una fila y el libro es el único icono de la bandeja.
 - La entrada, el teclado de símbolos y la cinta tienen desplazamiento horizontal local. El selector de ramas está limitado a 260px. Hasta 940px, la cadena ocupa una fila y las ramas y la pila comparten la siguiente. La pila muestra el tope arriba y admite desplazamiento vertical hasta 184px. El resaltado de entrada sigue la rama seleccionada. Turing muestra la cinta sin duplicar la entrada inicial.
 
 ## Elevation & Depth
@@ -284,7 +284,8 @@ El diagrama es operativo y conserva representación textual equivalente.
 - La entrada admite escritura o botones de Σ de (44px). El borrado retira un punto de código Unicode completo y ε vacía la entrada; el teclado respeta el límite existente sin truncar el pegado manual.
 - Los cinco modelos comparten los controles de reproducción. «Anterior» y «Siguiente» flanquean el botón central de reproducción y pausa. Los iconos conservan el nombre accesible al ocultarse las etiquetas en espacios estrechos.
 - «Historial» reúne las explicaciones de todos los pasos calculados en grupos de 50. El paso actual se resalta con `aria-current="step"`. Elegir otro paso pausa la reproducción y restaura la configuración. El resultado, la validación y el motivo de inconclusión permanecen visibles.
-- «Historial» y «Ver fundamento» abren ventanas sin bloquear el lienzo ni el reproductor. El encabezado permite arrastrarlas o moverlas con las flechas. El contenido se desplaza por separado. Esc devuelve el foco al botón de apertura.
+- El botón compacto de «Historial» comparte el fondo de la franja de ejecución y va después de la entrada o la cinta, antes del separador de estado o de ramas. Hasta 940px se sitúa a la derecha del resumen del paso.
+- «Historial», «Ver fundamento» y «Entender este modelo» abren ventanas sin bloquear el lienzo ni el reproductor. El encabezado permite arrastrarlas o moverlas con las flechas. El contenido se desplaza por separado. Esc devuelve el foco al botón de apertura.
 - El ajuste manual de vista dura (240ms); recentrar un estado activo es inmediato. El movimiento reducido interrumpe también un ajuste ya iniciado.
 - El inspector entra en (220ms), con escala (0.94 → 1.01 → 1), y sale en (140ms), con escala final (0.97), desde el borde orientado al objeto o botón que lo abre. El cierre retira la interacción y la exposición accesible inmediatamente; el teclado y el movimiento reducido evitan la animación.
 - Cambiar el objeto inspeccionado acompaña el contenido con una aparición de (160ms); escribir conserva los campos. Avisos y validación usan (160ms) y un desplazamiento de (3px).

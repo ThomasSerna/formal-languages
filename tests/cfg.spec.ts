@@ -8,6 +8,30 @@ async function openGrammar(page: Page) {
 const rule = (page: Page, name: string) => page.locator('#cfg-rules').getByRole('button', { name, exact: true });
 const leaf = (page: Page, symbol: string) => page.getByRole('button', { name: `Elegir regla para ${symbol}`, exact: true });
 
+for (const width of [1280, 390]) {
+  test(`GLC alinea la bandeja a la derecha y abre la ayuda sin alterar el árbol a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await openGrammar(page);
+    await rule(page, 'S → aSb').click();
+    const controls = page.locator('.dock-controls');
+    const trigger = controls.getByRole('button', { name: 'Entender este modelo', exact: true });
+    await expect(trigger).toHaveText('');
+    await expect(trigger.locator('svg')).toBeVisible();
+    const bounds = (await controls.boundingBox())!;
+    expect(bounds.x).toBeGreaterThan(width - bounds.x - bounds.width);
+    const popup = page.getByRole('dialog', { name: 'Entender este modelo' });
+    await trigger.click();
+    await expect(popup).toBeInViewport({ ratio: 1 });
+    await expect(popup.locator('strong')).toHaveText('Gramática libre de contexto.');
+    await expect(page.locator('.dock-content:visible')).toHaveCount(0);
+    await popup.getByText(/ε es la cadena vacía/).scrollIntoViewIfNeeded();
+    await expect(popup.getByText(/ε es la cadena vacía/)).toBeInViewport();
+    await popup.getByRole('button', { name: 'Cerrar ayuda', exact: true }).click();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('.cfg-yield-bar code')).toHaveText('aSb');
+  });
+}
+
 test('abre el árbol desde la portada y permite generar ε, ab y aabb sin una cadena objetivo', async ({ page }) => {
   await page.goto('');
   const cfgCard = page.locator('.landing-model-card', { hasText: 'GLC' });

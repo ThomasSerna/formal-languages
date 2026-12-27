@@ -61,7 +61,19 @@ for (const [width, height] of [[1366, 768], [768, 900], [390, 667], [320, 667]])
       }
       await page.getByRole('button', { name: 'Paso siguiente', exact: true }).click();
       await expect(page.getByRole('slider')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Historial', exact: true })).toBeInViewport();
+      const history = page.getByRole('button', { name: 'Historial', exact: true });
+      await expect(history).toBeInViewport();
+      const button = (await history.boundingBox())!;
+      const inputArea = (await page.locator('.execution-main').boundingBox())!;
+      expect(button.height).toBeLessThan(44);
+      if (width > 940) {
+        const config = (await page.locator('.configuration-panel').first().boundingBox())!;
+        expect(button.x).toBeGreaterThanOrEqual(inputArea.x + inputArea.width);
+        expect(button.x + button.width).toBeLessThan(config.x);
+      } else {
+        const last = (await page.locator('.configuration-panel').last().boundingBox())!;
+        expect(button.x + button.width).toBeCloseTo(last.x + last.width, 0);
+      }
       await expect(page.locator('.step-control')).toHaveCount(2);
       for (const control of await page.locator('.step-control').all()) {
         await expect(control.locator('svg')).toBeVisible();
@@ -195,15 +207,15 @@ test('el historial se mueve sin tapar los controles al abrirse y se adapta al ca
   expect(await dock.boundingBox()).toEqual(initialDock);
   const before = (await panel.boundingBox())!;
   expect(before.y + before.height).toBeLessThan(initialDock!.y);
-  await handle.press('ArrowRight');
+  await handle.press('ArrowLeft');
   const moved = (await panel.boundingBox())!;
-  expect(moved.x).toBeGreaterThan(before.x);
+  expect(moved.x).toBeLessThan(before.x);
   await page.mouse.move(moved.x + 40, moved.y + 20);
   await page.mouse.down();
-  await page.mouse.move(1250, 710, { steps: 6 });
+  await page.mouse.move(30, 710, { steps: 6 });
   await page.mouse.up();
   const dragged = (await panel.boundingBox())!;
-  expect(dragged.x).toBeGreaterThan(moved.x + 500);
+  expect(dragged.x).toBeLessThan(moved.x - 500);
   expect(dragged.y).toBeGreaterThan(moved.y + 200);
   await expect(panel).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 320, height: 568 });

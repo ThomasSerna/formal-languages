@@ -28,6 +28,8 @@ Las pruebas de navegador locales usan Google Chrome instalado. En CI se instala 
 
 La portada permite elegir uno de los cinco modelos. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo o volver al inicio. **Referencias** reúne el material del curso y la bibliografía.
 
+En los cinco modelos, el icono de libro a la derecha de la barra inferior abre **Entender este modelo**. Puedes leer la explicación en una ventana flotante sin cerrar la herramienta que estés usando ni pausar la reproducción.
+
 ### Gramáticas libres de contexto
 
 1. Abre **GLC**. Elige una producción junto al símbolo inicial. Para continuar, selecciona en el árbol la hoja que quieras expandir.
@@ -37,7 +39,7 @@ La portada permite elegir uno de los cinco modelos. **Abrir laboratorio** retoma
 
 El navegador guarda la gramática. El árbol y su historial duran hasta que sales del modelo o recargas la página.
 
-![Selección de una producción en el árbol de derivación](docs/gramaticas.png)
+![Árbol de derivación con la explicación de GLC abierta](docs/gramaticas.png)
 
 ### Autómatas
 
@@ -45,7 +47,7 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 2. Selecciona un estado para cambiar su nombre o sus roles; selecciona una etiqueta para editar su regla.
 3. Agrega estados y transiciones desde la barra. También puedes conectar el punto derecho de un estado con el izquierdo de otro, arrastrando o con dos clics. Para crear un autolazo, arrastra la cuerda desde un punto y suéltala sobre el mismo estado.
 4. La entrada se puede escribir o construir con los botones de Σ. **Borrar último símbolo** retira el último símbolo y **ε** vacía la entrada. **Anterior** y **Siguiente** permiten recorrer el cálculo manualmente. El botón central inicia o pausa la reproducción. Cambiar de modelo o editar la entrada reinicia la ejecución. Mover un estado conserva el cálculo.
-5. **Comprobar lenguaje** permite comparar un AFD o AFN con un lenguaje. **Definición formal** permite editar estados o reglas desde su representación textual. El icono de libro abre **Entender este modelo**. Cambiar de panel conserva el cálculo y la comprobación y pausa la reproducción.
+5. **Comprobar lenguaje** permite comparar un AFD o AFN con un lenguaje. **Definición formal** permite editar estados o reglas desde su representación textual. Cambiar de panel conserva el cálculo y la comprobación y pausa la reproducción.
 
 ![El grafo del AFD y el historial después de leer el primer símbolo](docs/automatas.png)
 
@@ -53,7 +55,7 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 
 Los estados admiten Tab, Enter/Espacio y las flechas del teclado. El formulario permite crear también autolazos. En pila, inspecciona cada rama por separado: estado, pila y posición de entrada no se comparten entre ramas.
 
-**Historial** muestra cada paso con su explicación y resalta el actual. Seleccionar un paso pausa la reproducción y recupera la configuración de ese momento. Las ejecuciones largas se organizan en grupos de 50 pasos. Tanto **Historial** como **Ver fundamento** se pueden mover arrastrando el encabezado o con las flechas del teclado cuando el encabezado tiene el foco. **Esc** cierra la ventana.
+**Historial** muestra cada paso con su explicación y resalta el actual. Seleccionar un paso pausa la reproducción y recupera la configuración de ese momento. Las ejecuciones largas se organizan en grupos de 50 pasos. Puedes mover las ventanas de **Historial**, **Ver fundamento** y **Entender este modelo** arrastrando el encabezado o con las flechas del teclado cuando el encabezado tiene el foco. **Esc** cierra la ventana.
 
 En Turing, el historial restaura la cinta y la posición del cabezal. El selector **Grafo | Tabla** alterna entre el diagrama de estados y la tabla de transición `δ(p, a)` sin interrumpir la ejecución.
 

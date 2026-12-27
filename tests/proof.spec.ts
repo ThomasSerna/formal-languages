@@ -120,7 +120,11 @@ test('los paneles y cambios de modelo conservan la comprobación; mover o renomb
   await page.getByRole('button', { name: 'Paso siguiente', exact: true }).click();
   await compareParity(page);
   const region = proof(page);
-  for (const panel of ['formal', 'theory', 'simulation']) {
+  await page.locator('#theory-toggle').click();
+  await expect(page.getByRole('dialog', { name: 'Entender este modelo' })).toBeVisible();
+  await expect(region.getByText('Coinciden', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  for (const panel of ['formal', 'simulation']) {
     await page.locator(`#${panel}-toggle`).click();
     await expect(region).toBeHidden();
     if (panel === 'simulation') {

@@ -2,9 +2,12 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import './FloatingPanel.css';
 
 interface Props {
+  id?: string;
   title: string;
   label?: string;
+  closeLabel?: string;
   icon: string;
+  iconOnly?: boolean;
   children: ReactNode;
 }
 
@@ -16,8 +19,9 @@ function move(panel: HTMLElement, x: number, y: number) {
   panel.style.top = `${Math.max(margin, Math.min(y, clientHeight - panel.offsetHeight - margin))}px`;
 }
 
-export default function FloatingPanel({ title, label = title, icon, children }: Props) {
-  const id = useId();
+export default function FloatingPanel({ id, title, label = title, closeLabel, icon, iconOnly, children }: Props) {
+  const generatedId = useId();
+  const panelId = id ? `${id}-content` : generatedId;
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -36,6 +40,11 @@ export default function FloatingPanel({ title, label = title, icon, children }: 
 
     // Leave the controls usable, even as the dock grows to show the tape or stack.
     const dock = button.closest<HTMLElement>('.simulation-dock')!;
+    const other = Array.from(dock.querySelectorAll<HTMLElement>('.floating-panel'))
+      .find(item => item !== surface && item.offsetWidth);
+    const right = other
+      ? other.offsetLeft + other.offsetWidth / 2 < window.innerWidth / 2
+      : button.getBoundingClientRect().left > window.innerWidth / 2;
     const fit = () => {
       if (!surface.offsetWidth) return;
       const bottom = dock.getBoundingClientRect().top - margin;
@@ -44,15 +53,15 @@ export default function FloatingPanel({ title, label = title, icon, children }: 
       if (moved.current) {
         move(surface, surface.offsetLeft, surface.offsetTop);
       } else {
-        const right = button.getBoundingClientRect().left > window.innerWidth / 2;
         move(surface, right ? window.innerWidth : margin, top);
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && surface.offsetWidth) {
-        event.stopPropagation();
-        close();
-      }
+      if (event.key !== 'Escape' || !surface.offsetWidth) return;
+      const focused = dock.querySelector('.floating-panel:focus-within');
+      if (focused && focused !== surface) return;
+      event.stopImmediatePropagation();
+      close();
     };
     fit();
     const observer = new ResizeObserver(fit);
@@ -72,17 +81,19 @@ export default function FloatingPanel({ title, label = title, icon, children }: 
 
   return <>
     <button
-      type="button" className="floating-trigger" ref={trigger}
-      aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
+      type="button" id={id && `${id}-toggle`} ref={trigger}
+      className={iconOnly ? 'text-button dock-icon-only' : 'floating-trigger'}
+      aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}
+      aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined}
       onClick={() => setOpen(!open)}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={icon} />
       </svg>
-      {label}
+      {!iconOnly && label}
     </button>
     {open && (
-      <div id={id} role="dialog" aria-labelledby={`${id}-title`} className="floating-panel" ref={panel}>
+      <div id={panelId} role="dialog" aria-labelledby={`${panelId}-title`} className="floating-panel" ref={panel}>
         <header>
           <div
             className="floating-handle" role="group" tabIndex={0}
@@ -114,9 +125,9 @@ export default function FloatingPanel({ title, label = title, icon, children }: 
             <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
               <path d="M4 4h0m6 0h0M4 10h0m6 0h0M4 16h0m6 0h0" />
             </svg>
-            <h2 id={`${id}-title`}>{title}</h2>
+            <h2 id={`${panelId}-title`}>{title}</h2>
           </div>
-          <button type="button" className="text-button" aria-label={`Cerrar ${title.toLowerCase()}`} onClick={close}>
+          <button type="button" className="text-button" aria-label={closeLabel ?? `Cerrar ${title.toLowerCase()}`} onClick={close}>
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <path d="m4 4 12 12M4 16 16 4" />
             </svg>
