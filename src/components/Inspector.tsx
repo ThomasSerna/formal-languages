@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Machine, State, Transition } from '../domain';
+import { nextId, type Machine, type State, type Transition } from '../domain';
 import { stateName, symbolsFromField } from '../format';
 
 interface Props {
@@ -43,7 +43,7 @@ function TransitionForm({ machine, transition, initialFrom, initialTo, initialRe
         return setError(`${stateName(machine, from)} ya tiene una regla para ${read}. Edita esa regla o elige otro símbolo.`);
       }
     }
-    const base = { id: transition?.id ?? crypto.randomUUID(), from, to, read };
+    const base = { id: transition?.id ?? nextId(machine.transitions, machine.kind[0]), from, to, read };
     let next: Transition = base;
     if (machine.kind === 'pda') {
       const pushSymbols = Array.from(push);

@@ -250,7 +250,7 @@ Controles con texto explícito y jerarquía contenida.
 - La barra flotante reúne el enlace «Inicio» y los cinco modelos. El enlace muestra solo el ícono de una casa y conserva su nombre accesible. AFD, AFN, Pila, Turing y GLC tienen una descripción adicional para lectores de pantalla.
 - Al pulsar «Abrir laboratorio» o la casa, una mancha verde salvia se extiende desde el punto de contacto. El borde irregular varía en cada pulsación. La mancha cubre la pantalla en 410 ms y descubre la nueva vista en 260 ms. Las tarjetas de modelo, la navegación con teclado y la preferencia de movimiento reducido permiten el acceso inmediato.
 - La selección usa `aria-current` y un fondo melocotón que se desplaza entre las cinco columnas en 200ms. La preferencia de movimiento reducido elimina la transición.
-- Archivo agrupa importación, exportación y creación; sus acciones tienen una altura mínima de (44px), cierre con Escape y recuperación del foco.
+- Archivo agrupa «Compartir o cargar enlace», «Cargar ejemplo» y «Crear desde cero». En una copia compartida también permite guardarla como borrador o cerrarla. Las acciones tienen una altura mínima de 44px. Escape cierra el menú o la ventana y devuelve el foco al control de origen.
 
 ### Chips / symbols
 
@@ -307,7 +307,7 @@ La comprobación es directa y el fundamento permanece bajo demanda.
 - El resultado se muestra junto a los controles en escritorio y debajo en pantallas de hasta 1080px. «Coinciden», «No coinciden» y «Sin concluir» mantienen etiquetas explícitas. «Ver fundamento» reúne la justificación y, al comprobar la equivalencia, la tabla de parejas alcanzables.
 - Un contraejemplo muestra la cadena mínima, la aceptación de cada lado y recorridos sincronizados.
 - Las configuraciones generales usan identificadores estables y una tabla consultable.
-- El trabajo permanece durante la sesión sin alterar JSON ni borradores. Mover o renombrar estados lo conserva; editar el significado matemático lo invalida. La opción solo aparece en AFD y AFN.
+- El trabajo permanece durante la sesión sin alterar los enlaces ni los borradores. Mover o renombrar estados lo conserva. Editar el significado matemático lo invalida. La opción solo aparece en AFD y AFN.
 
 ## Do's and Don'ts
 

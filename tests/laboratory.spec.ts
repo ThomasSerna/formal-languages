@@ -300,27 +300,6 @@ test('crear un grafo desde cero, editar roles y conservar el borrador', async ({
   await expect(page.locator('.run-status')).toHaveText('Aceptada');
 });
 
-test('exportar e importar JSON y preservar el grafo ante un archivo inválido', async ({ page }) => {
-  await page.goto('lab');
-  const downloadPromise = page.waitForEvent('download');
-  await page.locator('.file-menu > summary').click();
-  await page.getByRole('button', { name: 'Exportar JSON', exact: true }).click();
-  const download = await downloadPromise;
-  const path = await download.path();
-  expect(path).toBeTruthy();
-  await page.locator('.file-menu > summary').click();
-  const importChooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Importar', exact: true }).click();
-  await (await importChooser).setFiles(path!);
-  await expect(page.getByRole('status').filter({ hasText: 'Archivo importado' })).toBeVisible();
-  await page.locator('.file-menu > summary').click();
-  const invalidChooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Importar', exact: true }).click();
-  await (await invalidChooser).setFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"schemaVersion":99}') });
-  await expect(page.getByRole('status').filter({ hasText: 'versión' })).toBeVisible();
-  await expect(page.locator('.automaton-state')).toHaveCount(2);
-});
-
 test('un fallo al guardar se mantiene visible al reemplazar el borrador', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Sin espacio', 'QuotaExceededError'); };
@@ -331,7 +310,8 @@ test('un fallo al guardar se mantiene visible al reemplazar el borrador', async 
   await page.getByRole('button', { name: 'Abrir lienzo vacío' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'almacenamiento del navegador está lleno' })).toBeVisible();
   await page.locator('.file-menu > summary').click();
-  await expect(page.getByRole('button', { name: 'Exportar JSON', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Compartir o cargar enlace' }).click();
+  await expect(page.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
 });
 
 test('Archivo se opera por teclado y cierra al elegir, pulsar Escape o tocar fuera', async ({ page }) => {
@@ -342,18 +322,16 @@ test('Archivo se opera por teclado y cierra al elegir, pulsar Escape o tocar fue
   await summary.press('Enter');
   await expect(menu).toHaveAttribute('open', '');
   await page.keyboard.press('Tab');
-  await expect(menu.getByRole('button', { name: 'Importar', exact: true })).toBeFocused();
+  await expect(menu.getByRole('button', { name: 'Compartir o cargar enlace' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).not.toHaveAttribute('open', '');
   await expect(summary).toBeFocused();
   await summary.press('Enter');
   await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(menu.getByRole('button', { name: 'Exportar JSON', exact: true })).toBeFocused();
-  const downloadPromise = page.waitForEvent('download');
   await page.keyboard.press('Enter');
-  expect((await downloadPromise).suggestedFilename()).toMatch(/\.json$/);
   await expect(menu).not.toHaveAttribute('open', '');
+  await expect(page.getByRole('dialog', { name: 'Compartir por enlace' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(summary).toBeFocused();
   await summary.press('Enter');
   await page.locator('.react-flow__pane').click({ position: { x: 20, y: 120 } });
