@@ -32,7 +32,7 @@ export default function LiquidGlassNavbar({
           onGoHome();
         }}
       >
-        <svg className="liquid-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg className="liquid-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z"
             stroke="currentColor"
@@ -41,7 +41,6 @@ export default function LiquidGlassNavbar({
             strokeLinejoin="round"
           />
         </svg>
-        <span>Inicio</span>
       </a>
 
       <span className="liquid-nav-divider" aria-hidden="true" />

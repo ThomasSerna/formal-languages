@@ -53,7 +53,10 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(afnButton.locator('.model-abbr')).toHaveText('AFN');
   await expect(afnButton.locator('.letter-swap__slot')).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
+  const home = page.getByRole('link', { name: 'Inicio', exact: true });
+  await expect(home).toHaveText('');
+  await expect(home.locator('svg')).toBeVisible();
+  await home.click();
   await expect(page).toHaveURL('./');
   await expect(landing).toBeVisible();
 
