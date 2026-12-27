@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LIMITS, type CfgMachine, type CfgProduction, type Machine } from '../domain';
 import {
@@ -9,6 +9,7 @@ import { CFG_PRESETS, createBlankMachine } from '../examples';
 import { symbolsFromField } from '../format';
 import { exportMachine } from '../storage';
 import CfgTree from './CfgTree';
+import CfgTreeCanvas from './CfgTreeCanvas';
 import CfgSimulation from './CfgSimulation';
 import './CfgWorkspace.css';
 
@@ -41,7 +42,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       <div>
         <header>
           <h2>{title}</h2>
-          <button className="text-button" aria-label="Cerrar" onClick={onClose}>
+          <button type="button" className="text-button" aria-label="Cerrar" onClick={onClose}>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" /></svg>
           </button>
         </header>
@@ -116,7 +117,7 @@ function GrammarEditor({ machine, initialRule, onEdit }: {
             spellCheck={false} autoComplete="off"
             onChange={event => { setRule(event.target.value); setError(''); }}
           />
-          <button className="primary">Agregar</button>
+          <button type="submit" className="primary">Agregar</button>
         </div>
         {error && <p role="alert" className="form-error">{error}</p>}
         <div className="input-alphabet" role="group" aria-label="Insertar símbolo en la regla">
@@ -136,7 +137,7 @@ function GrammarEditor({ machine, initialRule, onEdit }: {
             <div>
               {group.productions.map(prod => (
                 <button
-                  key={prod.id} aria-label={`Eliminar producción ${formatProduction(prod)}`}
+                  key={prod.id} type="button" aria-label={`Eliminar producción ${formatProduction(prod)}`}
                   onClick={() => onEdit({ ...machine, productions: machine.productions.filter(item => item.id !== prod.id) })}
                 >
                   <code>{formatRhs(prod.right)}</code>
@@ -186,7 +187,8 @@ function keepsTree(state: ManualDerivationState, next: CfgMachine) {
   );
 }
 
-type Panel = 'grammar' | 'examples' | 'file' | 'history';
+type Panel = 'grammar' | 'history';
+type PopoverMenu = 'examples' | 'file';
 type Confirmation = { message: string; action: string; proceed: () => void };
 
 export default function CfgWorkspace({
@@ -195,12 +197,18 @@ export default function CfgWorkspace({
   const [history, setHistory] = useState(() => [createInitialManualState(machine)]);
   const [selectedId, setSelectedId] = useState<string | null>(history[0].root.id);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [openMenu, setOpenMenu] = useState<PopoverMenu | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [initialRule, setInitialRule] = useState('');
   const [preview, setPreview] = useState(0);
+  const [resetCount, setResetCount] = useState(0);
   const file = useRef<HTMLInputElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
+  const examplesMenuRef = useRef<HTMLDivElement>(null);
+  const fileMenuRef = useRef<HTMLDivElement>(null);
+  const examplesTriggerRef = useRef<HTMLButtonElement>(null);
+  const fileTriggerRef = useRef<HTMLButtonElement>(null);
 
   const state = history[history.length - 1];
   const step = state.steps[state.steps.length - 1];
@@ -214,10 +222,22 @@ export default function CfgWorkspace({
     const initial = createInitialManualState(next);
     setHistory([initial]);
     setSelectedId(initial.root.id);
+    setResetCount(count => count + 1);
   };
 
   // Imported documents can arrive from the application's shared file handler.
   if (!keepsTree(state, machine)) restart(machine);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (openMenu === 'examples' && !examplesMenuRef.current?.contains(target)) setOpenMenu(null);
+      if (openMenu === 'file' && !fileMenuRef.current?.contains(target)) setOpenMenu(null);
+    };
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => document.removeEventListener('pointerdown', handlePointerDown, true);
+  }, [openMenu]);
 
   const edit = (next: CfgMachine) => {
     if (step.step && !keepsTree(state, next)) {
@@ -250,6 +270,7 @@ export default function CfgWorkspace({
   };
 
   const openEditor = (symbol?: string) => {
+    setOpenMenu(null);
     setInitialRule(symbol ? `${symbol} → ` : '');
     setPanel('grammar');
   };
@@ -257,7 +278,7 @@ export default function CfgWorkspace({
   const focusLeaf = (id?: string) => {
     requestAnimationFrame(() => {
       const leaf = canvas.current?.querySelector<HTMLButtonElement>(`button[data-node-id="${id}"]`);
-      (leaf ?? undoButton.current)?.focus();
+      (leaf ?? undoButton.current)?.focus({ preventScroll: true });
     });
   };
 
@@ -277,104 +298,188 @@ export default function CfgWorkspace({
   };
 
   const showHistory = (index: number) => {
+    setOpenMenu(null);
     setPreview(index);
     setPanel('history');
   };
 
   return (
     <section className="cfg-workspace" aria-label="Construcción libre" data-testing={simulationOpen}>
-      <header className="cfg-heading">
-        <div className="cfg-title">
-          <svg viewBox="0 0 34 34" aria-hidden="true">
-            <path d="M17 10v6M6 23v-4q0-3 3-3h16q3 0 3 3v4M17 16v7" />
-            <circle cx="17" cy="7" r="4" /><circle cx="6" cy="26" r="3.4" /><circle cx="17" cy="26" r="3.4" /><circle cx="28" cy="26" r="3.4" />
-          </svg>
-          <div>
-            <span>Gramáticas libres de contexto</span>
-            <h1 title={machine.name}>{machine.name || 'Sin título'}</h1>
-          </div>
+      {notice && (
+        <div role="status" className="cfg-notice">
+          <span>{notice}</span>
+          <button type="button" className="text-button" onClick={() => onNotice('')}>Cerrar aviso</button>
         </div>
-        <div className="cfg-tools">
-          <button className="text-button" onClick={() => setPanel('file')}>Archivo</button>
-          <button className="text-button" onClick={() => setPanel('examples')}>Ejemplos</button>
-          <button className="primary" onClick={() => openEditor()}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 13 10-10q1.5-1.5 3 0l1 1q1.5 1.5 0 3L7 17l-5 1zM12 4l4 4" /></svg>
-            Editar gramática
-          </button>
-        </div>
-      </header>
-      <div className="cfg-yield-bar">
-        <div className="cfg-result" aria-live="polite" aria-atomic="true">
-          {complete && <span>Cadena generada</span>}
-          <code>{step.sentential.map(token => <span key={token.nodeId} className={token.isTerminal ? '' : 'is-pending'}>{token.symbol}</span>)}</code>
-        </div>
-        <button className="text-button" ref={undoButton} onClick={undo} disabled={!step.step}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M4 8h8a5 5 0 1 1 0 10h-2" /></svg>
-          Deshacer
-        </button>
-        <button className="text-button" onClick={() => showHistory(step.step)}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4v5h5M2.2 9a8 8 0 1 1 1 5M10 5v5l3 2" /></svg>
-          Historial
-        </button>
-        <button
-          className="text-button cfg-reset" disabled={!step.step} aria-label="Reiniciar árbol" title="Reiniciar árbol"
-          onClick={() => setConfirmation({ message: 'Se borrarán todos los pasos de esta derivación.', action: 'Reiniciar árbol', proceed: () => restart(machine) })}
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6 6 0 1 1 0 4M4 3v5h5" /></svg>
-        </button>
-      </div>
-      {notice && <div role="status" className="cfg-notice">
-        <span>{notice}</span>
-        <button className="text-button" onClick={() => onNotice('')}>Cerrar aviso</button>
-      </div>}
+      )}
+
       <div className="cfg-canvas" ref={canvas}>
         {machine.startSymbol ? (
-          <CfgTree
-            tree={state.root} step={step} selectedId={selectedId} onSelect={setSelectedId}
+          <CfgTreeCanvas
+            tree={state.root}
+            step={step}
+            resetKey={`${resetCount}:${machine.startSymbol}`}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
             onInspect={id => showHistory(state.steps.findIndex(item => item.expandedNodeId === id))}
           >
             {issues.length && choices.length ? (
-              <button onClick={() => openEditor()}>{issues[0].message}</button>
+              <button type="button" onClick={() => openEditor()}>{issues[0].message}</button>
             ) : !choices.length ? (
-              <button onClick={() => openEditor(selected?.symbol)}>Agregar regla</button>
+              <button type="button" onClick={() => openEditor(selected?.symbol)}>Agregar regla</button>
             ) : step.step >= LIMITS.cfgDerivationSteps ? (
               <span role="status">Límite de {LIMITS.cfgDerivationSteps} pasos. Deshaz un paso para continuar.</span>
             ) : choices.map(rule => (
-              <button key={rule.id} className="cfg-manual-option" onClick={() => apply(rule)}>
+              <button key={rule.id} type="button" className="cfg-manual-option" onClick={() => apply(rule)}>
                 {formatProduction(rule)}
               </button>
             ))}
-          </CfgTree>
-        ) : <button onClick={() => openEditor()}>Elegir símbolo inicial</button>}
+          </CfgTreeCanvas>
+        ) : (
+          <div className="cfg-canvas-empty">
+            <button type="button" onClick={() => openEditor()}>Elegir símbolo inicial</button>
+          </div>
+        )}
+      </div>
+
+      <div className="cfg-bottom-bar">
+        <div className="cfg-bottom-left">
+          <h1 className="cfg-watermark" title={machine.name || 'Gramática sin nombre'}>
+            {machine.name || 'Gramática sin nombre'}
+          </h1>
+          <div className={`cfg-yield-bar${complete ? ' is-complete' : ''}`}>
+            <div className="cfg-result" aria-live="polite" aria-atomic="true">
+              {complete && <span>Cadena generada</span>}
+              <code>
+                {step.sentential.map(token => (
+                  <span key={token.nodeId} className={token.isTerminal ? '' : 'is-pending'}>
+                    {token.symbol}
+                  </span>
+                ))}
+              </code>
+            </div>
+          </div>
+        </div>
+
+        <div className="cfg-toolbar" role="toolbar" aria-label="Herramientas de la gramática">
+          <div className="cfg-history-group" role="group" aria-label="Controles de la derivación">
+            <button type="button" ref={undoButton} onClick={undo} disabled={!step.step} aria-label="Deshacer" title="Deshacer">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M4 8h8a5 5 0 1 1 0 10h-2" /></svg>
+              <span>Deshacer</span>
+            </button>
+            <button type="button" onClick={() => showHistory(step.step)} aria-label="Historial" title="Historial">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4v5h5M2.2 9a8 8 0 1 1 1 5M10 5v5l3 2" /></svg>
+              <span>Historial</span>
+            </button>
+            <button
+              type="button"
+              className="cfg-reset"
+              disabled={!step.step}
+              aria-label="Reiniciar árbol"
+              title="Reiniciar árbol"
+              onClick={() => {
+                setOpenMenu(null);
+                setConfirmation({ message: 'Se borrarán todos los pasos de esta derivación.', action: 'Reiniciar árbol', proceed: () => restart(machine) });
+              }}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6 6 0 1 1 0 4M4 3v5h5" /></svg>
+            </button>
+          </div>
+
+          <div className="cfg-grammar-group">
+            <button type="button" className="cfg-pill-btn cfg-edit-btn" onClick={() => openEditor()} aria-label="Editar gramática">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 13 10-10q1.5-1.5 3 0l1 1q1.5 1.5 0 3L7 17l-5 1zM12 4l4 4" /></svg>
+              <span className="cfg-label-full">Editar gramática</span>
+              <span className="cfg-label-compact" aria-hidden="true">Editar</span>
+            </button>
+
+            <div
+              ref={examplesMenuRef}
+              className="cfg-popover-wrap"
+              onKeyDown={event => {
+                if (event.key === 'Escape' && openMenu === 'examples') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setOpenMenu(null);
+                  examplesTriggerRef.current?.focus();
+                }
+              }}
+            >
+              <button
+                ref={examplesTriggerRef}
+                type="button"
+                className="cfg-pill-btn"
+                aria-expanded={openMenu === 'examples'}
+                aria-haspopup="menu"
+                onClick={() => setOpenMenu(current => current === 'examples' ? null : 'examples')}
+              >
+                Ejemplos
+                <svg className="cfg-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {openMenu === 'examples' && (
+                <div className="cfg-popover-menu cfg-examples-menu" role="group" aria-label="Ejemplos">
+                  {CFG_PRESETS.map(preset => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={machine.name === preset.machine.name ? 'is-current' : undefined}
+                      aria-label={preset.label}
+                      onClick={() => {
+                        setOpenMenu(null);
+                        replace(structuredClone(preset.machine), preset.sampleInput);
+                      }}
+                    >
+                      <span>{preset.label}</span>
+                      <code>{preset.description}</code>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div
+              ref={fileMenuRef}
+              className="cfg-popover-wrap"
+              onKeyDown={event => {
+                if (event.key === 'Escape' && openMenu === 'file') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setOpenMenu(null);
+                  fileTriggerRef.current?.focus();
+                }
+              }}
+            >
+              <button
+                ref={fileTriggerRef}
+                type="button"
+                className="cfg-pill-btn"
+                aria-expanded={openMenu === 'file'}
+                aria-haspopup="menu"
+                onClick={() => setOpenMenu(current => current === 'file' ? null : 'file')}
+              >
+                Archivo
+                <svg className="cfg-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {openMenu === 'file' && (
+                <div className="cfg-popover-menu cfg-file-menu-actions" role="group" aria-label="Archivo">
+                  <button type="button" onClick={() => { setOpenMenu(null); file.current?.click(); }}>Importar</button>
+                  <button type="button" onClick={() => { exportMachine(machine); setOpenMenu(null); fileTriggerRef.current?.focus(); }}>Exportar JSON</button>
+                  <hr />
+                  <button type="button" onClick={() => { setOpenMenu(null); replace(structuredClone(CFG_PRESETS[0].machine), CFG_PRESETS[0].sampleInput); }}>Cargar ejemplo</button>
+                  <button type="button" onClick={() => { setOpenMenu(null); replace(createBlankMachine('cfg') as CfgMachine, ''); }}>Crear desde cero</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {panel === 'grammar' && (
         <Sheet title="Editar gramática" onClose={close}>
           <GrammarEditor machine={machine} onEdit={edit} initialRule={initialRule} />
-        </Sheet>
-      )}
-      {panel === 'examples' && (
-        <Sheet title="Ejemplos" onClose={close}>
-          <div className="cfg-picker">
-            {CFG_PRESETS.map(preset => (
-              <button
-                key={preset.id} aria-label={preset.label}
-                onClick={() => replace(structuredClone(preset.machine), preset.sampleInput)}
-              >
-                {preset.label}<code>{preset.description}</code>
-              </button>
-            ))}
-          </div>
-        </Sheet>
-      )}
-      {panel === 'file' && (
-        <Sheet title="Archivo" onClose={close}>
-          <div className="cfg-picker">
-            <button onClick={() => file.current?.click()}>Importar</button>
-            <button onClick={() => { exportMachine(machine); close(); }}>Exportar JSON</button>
-            <button onClick={() => replace(structuredClone(CFG_PRESETS[0].machine), CFG_PRESETS[0].sampleInput)}>Cargar ejemplo</button>
-            <button onClick={() => replace(createBlankMachine('cfg') as CfgMachine, '')}>Crear desde cero</button>
-          </div>
         </Sheet>
       )}
       <input
@@ -393,7 +498,7 @@ export default function CfgWorkspace({
           <CfgTree tree={state.root} step={state.steps[preview]} label={`Árbol en el paso ${preview}`} />
           <div className="cfg-step-list">
             {state.steps.map(item => (
-              <button key={item.step} aria-current={preview === item.step ? 'step' : undefined} onClick={() => setPreview(item.step)}>
+              <button key={item.step} type="button" aria-current={preview === item.step ? 'step' : undefined} onClick={() => setPreview(item.step)}>
                 <small>{item.step}</small>
                 <code>{item.formula}</code>
                 {item.production && <code>{formatProduction(item.production)}</code>}
@@ -406,9 +511,9 @@ export default function CfgWorkspace({
         <Sheet title="Confirmar cambio" onClose={() => setConfirmation(null)}>
           <p>{confirmation.message}</p>
           <div className="cfg-confirm">
-            {confirmation.action === 'Reemplazar' && <button onClick={() => exportMachine(machine)}>Exportar borrador</button>}
-            <button onClick={() => setConfirmation(null)}>Cancelar</button>
-            <button className="primary" onClick={() => { confirmation.proceed(); setConfirmation(null); }}>{confirmation.action}</button>
+            {confirmation.action === 'Reemplazar' && <button type="button" onClick={() => exportMachine(machine)}>Exportar borrador</button>}
+            <button type="button" onClick={() => setConfirmation(null)}>Cancelar</button>
+            <button type="button" className="primary" onClick={() => { confirmation.proceed(); setConfirmation(null); }}>{confirmation.action}</button>
           </div>
         </Sheet>
       )}

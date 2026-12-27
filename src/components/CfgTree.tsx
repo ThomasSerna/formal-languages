@@ -12,23 +12,60 @@ interface Props {
   children?: ReactNode;
 }
 
-interface Vertex {
+export interface TreeVertex {
   node: CfgParseNode;
   x: number;
   y: number;
+  wx: number;
+  wy: number;
   future: boolean;
   expanded: boolean;
 }
 
+export interface TreeEdge {
+  parent: TreeVertex;
+  child: TreeVertex;
+}
+
+export interface TreeLayout {
+  vertices: TreeVertex[];
+  edges: TreeEdge[];
+  columns: number;
+  rows: number;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  width: number;
+  height: number;
+}
+
 // A leaf takes one column. Parents sit midway between their outermost children.
-function layoutTree(root: CfgParseNode, step: CfgDerivationStep, showFuture: boolean) {
+// World coordinates anchor the root at (0, 0) so the tree grows outward cleanly without jumping.
+export function layoutTree(
+  root: CfgParseNode,
+  step: CfgDerivationStep,
+  showFuture: boolean,
+  columnGap = 72,
+  levelGap = 94,
+  nodeSize = 52,
+): TreeLayout {
   const expanded = new Set(step.expandedNodeIds);
-  const vertices: Vertex[] = [];
-  const edges: { parent: Vertex; child: Vertex }[] = [];
+  const vertices: TreeVertex[] = [];
+  const edges: TreeEdge[] = [];
   let columns = 0;
   let rows = 1;
-  function visit(node: CfgParseNode, depth: number, future: boolean): Vertex {
-    const vertex = { node, x: 0, y: depth + .5, future, expanded: expanded.has(node.id) };
+
+  function visit(node: CfgParseNode, depth: number, future: boolean): TreeVertex {
+    const vertex: TreeVertex = {
+      node,
+      x: 0,
+      y: depth + 0.5,
+      wx: 0,
+      wy: depth * levelGap,
+      future,
+      expanded: expanded.has(node.id),
+    };
     vertices.push(vertex);
     rows = Math.max(rows, depth + 1);
     if (node.children.length && (vertex.expanded || showFuture)) {
@@ -36,16 +73,58 @@ function layoutTree(root: CfgParseNode, step: CfgDerivationStep, showFuture: boo
       vertex.x = (children[0].x + children[children.length - 1].x) / 2;
       for (const child of children) edges.push({ parent: vertex, child });
     } else {
-      vertex.x = columns++ + .5;
+      vertex.x = columns++ + 0.5;
     }
     return vertex;
   }
-  visit(root, 0, false);
-  return { vertices, edges, columns, rows };
+
+  const rootVertex = visit(root, 0, false);
+  const radius = nodeSize / 2;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const vertex of vertices) {
+    vertex.wx = (vertex.x - rootVertex.x) * columnGap;
+    minX = Math.min(minX, vertex.wx - radius);
+    maxX = Math.max(maxX, vertex.wx + radius);
+    minY = Math.min(minY, vertex.wy - radius);
+    maxY = Math.max(maxY, vertex.wy + radius);
+  }
+
+  return {
+    vertices,
+    edges,
+    columns,
+    rows,
+    minX,
+    maxX,
+    minY,
+    maxY,
+    width: Math.max(nodeSize, maxX - minX),
+    height: Math.max(nodeSize, maxY - minY),
+  };
 }
 
+// Smooth vertical-tangent cubic Bezier curve from parent bottom to child top so edges never cross sibling nodes.
+export function treeEdgePath(x1: number, y1: number, x2: number, y2: number, nodeRadius: number) {
+  const startY = y1 + nodeRadius;
+  const endY = y2 - nodeRadius;
+  const dy = Math.max(8, endY - startY);
+  const control = dy * 0.52;
+  return `M ${x1} ${startY} C ${x1} ${startY + control}, ${x2} ${endY - control}, ${x2} ${endY}`;
+}
+
+const COMPACT_COLUMN = 58;
+const COMPACT_LEVEL = 62;
+const COMPACT_NODE = 36;
+
 export default function CfgTree({ tree, step, label = 'Árbol de derivación', showFuture = false, selectedId, onSelect, onInspect, children }: Props) {
-  const { vertices, edges, columns, rows } = useMemo(() => layoutTree(tree, step, showFuture), [tree, step, showFuture]);
+  const { vertices, edges, columns, rows } = useMemo(
+    () => layoutTree(tree, step, showFuture, COMPACT_COLUMN, COMPACT_LEVEL, COMPACT_NODE),
+    [tree, step, showFuture],
+  );
   const selected = vertices.find(vertex => vertex.node.id === selectedId);
   const next = vertices.find(vertex => vertex.node.id === step.nextTargetNodeId);
   const frame = useRef<HTMLDivElement>(null);
@@ -71,6 +150,10 @@ export default function CfgTree({ tree, step, label = 'Árbol de derivación', s
     return () => observer.disconnect();
   }, [selectedId, step]);
 
+  const svgWidth = columns * COMPACT_COLUMN;
+  const svgHeight = rows * COMPACT_LEVEL;
+  const radius = COMPACT_NODE / 2;
+
   return (
     <div
       className="cfg-tree-frame"
@@ -89,13 +172,18 @@ export default function CfgTree({ tree, step, label = 'Árbol de derivación', s
     >
       <div className="cfg-tree-extent" style={{ '--columns': columns, '--rows': rows } as CSSProperties}>
         <div className="cfg-tree-map">
-          <svg className="cfg-tree-svg" viewBox={`0 0 ${columns} ${rows}`} preserveAspectRatio="none" aria-hidden="true">
+          <svg className="cfg-tree-svg" viewBox={`0 0 ${svgWidth} ${svgHeight}`} aria-hidden="true">
             {edges.map(({ parent, child }) => (
-              <line
+              <path
                 key={child.node.id}
                 className={child.future ? 'is-future' : parent.node.id === step.expandedNodeId ? 'is-current' : ''}
-                x1={parent.x} y1={parent.y} x2={child.x} y2={child.y}
-                vectorEffect="non-scaling-stroke"
+                d={treeEdgePath(
+                  parent.x * COMPACT_COLUMN,
+                  parent.y * COMPACT_LEVEL,
+                  child.x * COMPACT_COLUMN,
+                  child.y * COMPACT_LEVEL,
+                  radius,
+                )}
               />
             ))}
           </svg>

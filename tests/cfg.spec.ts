@@ -176,12 +176,12 @@ test('protege el árbol al reemplazar la gramática y permite definir la primera
   await openGrammar(page);
   await rule(page, 'S → aSb').click();
   await page.getByRole('button', { name: 'Archivo' }).click();
-  const create = page.getByRole('button', { name: 'Crear desde cero' });
-  await create.click();
+  await page.getByRole('button', { name: 'Crear desde cero' }).click();
   await page.getByRole('button', { name: 'Cancelar' }).click();
   const word = page.locator('.cfg-yield-bar code');
   await expect(word).toHaveText('aSb');
-  await create.click();
+  await page.getByRole('button', { name: 'Archivo' }).click();
+  await page.getByRole('button', { name: 'Crear desde cero' }).click();
   await page.getByRole('button', { name: 'Reemplazar', exact: true }).click();
   await expect(word).toHaveText('S');
 
@@ -202,6 +202,114 @@ test('protege el árbol al reemplazar la gramática y permite definir la primera
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   await rule(page, 'S → a').click();
   await expect(word).toHaveText('a');
+});
+
+test('reubica los controles en la parte inferior y permite moverse, hacer zoom y ajustar un árbol grande estático', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGrammar(page);
+
+  // Parte superior limpia como en autómatas: lienzo completo + controles de zoom arriba a la derecha, controles abajo.
+  await expect(page.locator('.cfg-heading')).toHaveCount(0);
+  const canvas = page.locator('.cfg-canvas');
+  const canvasBox = (await canvas.boundingBox())!;
+  const controlsBox = (await canvas.locator('.react-flow__controls').boundingBox())!;
+  const bottomBarBox = (await page.locator('.cfg-bottom-bar').boundingBox())!;
+  const toolbarBox = (await page.locator('.cfg-toolbar').boundingBox())!;
+  const watermarkBox = (await page.locator('.cfg-watermark').boundingBox())!;
+  const yieldBox = (await page.locator('.cfg-yield-bar').boundingBox())!;
+
+  expect(canvasBox.y).toBeLessThanOrEqual(2);
+  expect(canvasBox.height).toBeGreaterThan(650);
+  expect(controlsBox.x).toBeGreaterThan(canvasBox.width / 2);
+  expect(controlsBox.y).toBeLessThan(canvasBox.y + 100);
+  expect(bottomBarBox.y).toBeGreaterThan(canvasBox.y + canvasBox.height - 120);
+  expect(toolbarBox.x).toBeGreaterThan(canvasBox.width / 2);
+  expect(watermarkBox.x).toBeLessThan(canvasBox.width / 2);
+  expect(yieldBox.x).toBeLessThan(canvasBox.width / 2);
+
+  // Menús Ejemplos y Archivo se operan y cierran con Escape restaurando el foco.
+  const examplesBtn = page.getByRole('button', { name: 'Ejemplos' });
+  await examplesBtn.click();
+  await expect(page.locator('.cfg-examples-menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cfg-examples-menu')).toHaveCount(0);
+  await expect(examplesBtn).toBeFocused();
+
+  const fileBtn = page.getByRole('button', { name: 'Archivo' });
+  await fileBtn.click();
+  await expect(page.locator('.cfg-file-menu-actions')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cfg-file-menu-actions')).toHaveCount(0);
+  await expect(fileBtn).toBeFocused();
+
+  // Cambiar a Expresiones ambiguas y hacer crecer un árbol grande y ancho.
+  await examplesBtn.click();
+  await page.getByRole('button', { name: 'Ambigüedad a+a*a', exact: true }).click();
+  await rule(page, 'E → E+E').click();
+  for (let i = 0; i < 4; i++) {
+    await leaf(page, 'E').first().click();
+    await rule(page, i % 2 === 0 ? 'E → (E)' : 'E → E*E').click();
+  }
+  await leaf(page, 'E').last().click();
+  await rule(page, 'E → E+E').click();
+
+  const nodes = canvas.locator('.cfg-tree-node-group');
+  expect(await nodes.count()).toBeGreaterThan(15);
+
+  // El árbol es estático: arrastrar el lienzo mueve el viewport (la cámara), no la distancia relativa entre nodos.
+  const readViewport = () => canvas.locator('.react-flow__viewport').evaluate(el => {
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return { x: m.e, y: m.f, zoom: m.a };
+  });
+  const rootBefore = (await nodes.first().boundingBox())!;
+  const secondBefore = (await nodes.nth(1).boundingBox())!;
+  const relBefore = { dx: secondBefore.x - rootBefore.x, dy: secondBefore.y - rootBefore.y };
+  const vpBeforePan = await readViewport();
+
+  await page.mouse.move(canvasBox.x + 120, canvasBox.y + 180);
+  await page.mouse.down();
+  await page.mouse.move(canvasBox.x + 240, canvasBox.y + 250, { steps: 6 });
+  await page.mouse.up();
+
+  const vpAfterPan = await readViewport();
+  expect(vpAfterPan.x - vpBeforePan.x).toBeCloseTo(120, -1);
+  expect(vpAfterPan.y - vpBeforePan.y).toBeCloseTo(70, -1);
+
+  const rootAfterPan = (await nodes.first().boundingBox())!;
+  const secondAfterPan = (await nodes.nth(1).boundingBox())!;
+  expect(secondAfterPan.x - rootAfterPan.x).toBeCloseTo(relBefore.dx, 0);
+  expect(secondAfterPan.y - rootAfterPan.y).toBeCloseTo(relBefore.dy, 0);
+
+  // Zoom alejar / acercar y Ajustar todo el árbol a la vista.
+  await canvas.getByRole('button', { name: 'Alejar el árbol', exact: true }).click();
+  const vpZoomOut = await readViewport();
+  expect(vpZoomOut.zoom).toBeLessThan(vpAfterPan.zoom);
+
+  await canvas.getByRole('button', { name: 'Acercar el árbol', exact: true }).click();
+  const vpZoomIn = await readViewport();
+  expect(vpZoomIn.zoom).toBeGreaterThan(vpZoomOut.zoom);
+
+  await canvas.getByRole('button', { name: 'Ajustar todo el árbol a la vista', exact: true }).click();
+  await expect.poll(async () => {
+    const navbar = (await page.locator('.liquid-navbar-shell').boundingBox())!;
+    const bottom = (await page.locator('.cfg-bottom-bar').boundingBox())!;
+    return nodes.evaluateAll((els, bounds) => els.every(el => {
+      const r = el.getBoundingClientRect();
+      return r.left >= bounds.left && r.right <= bounds.right && r.top >= bounds.top && r.bottom <= bounds.bottom;
+    }), { left: canvasBox.x - 1, right: canvasBox.x + canvasBox.width + 1, top: navbar.y + navbar.height - 1, bottom: bottom.y + 1 });
+  }).toBe(true);
+
+  // Historial y Reiniciar árbol siguen funcionando desde la barra inferior.
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Historial' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Historial' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Reiniciar árbol', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Confirmar cambio' }).getByRole('button', { name: 'Reiniciar árbol', exact: true }).click();
+  await expect(nodes).toHaveCount(1);
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('E');
 });
 
 test.describe('GLC en pantalla táctil', () => {
