@@ -13,6 +13,7 @@ import {
   getViewportForBounds,
   useInternalNode,
   type AriaLabelConfig,
+  type Connection,
   type Edge,
   type EdgeChange,
   type EdgeProps,
@@ -24,8 +25,21 @@ import {
 } from '@xyflow/react';
 import type { Machine } from '../domain';
 import { ruleLabel } from '../format';
+import {
+  MIN_FALL_DISTANCE,
+  createFallingRope,
+  createTensionRope,
+  type Point,
+} from '../ropePhysics';
 import AnchoredPopup, { type PopupAnchor } from './AnchoredPopup';
 import CanvasRipples, { type CanvasRipple } from './CanvasRipples';
+import {
+  ConnectionRopeEffects,
+  LiveRopeContext,
+  RopeConnectionLine,
+  type LiveRopeSnapshot,
+  type RopeEffect,
+} from './ConnectionRope';
 import StateName from './StateName';
 import '@xyflow/react/dist/style.css';
 import './GraphEditor.css';
@@ -234,6 +248,10 @@ export default function GraphEditor({
   const rippleSequence = useRef(0);
   const [ripples, setRipples] = useState<CanvasRipple[]>([]);
   const expireRipples = useCallback((ids: number[]) => setRipples(current => current.filter(ripple => !ids.includes(ripple.id))), []);
+  const liveRopeRef = useRef<LiveRopeSnapshot | null>(null);
+  const ropeEffectSequence = useRef(0);
+  const [ropeEffects, setRopeEffects] = useState<RopeEffect[]>([]);
+  const expireRopeEffects = useCallback((ids: number[]) => setRopeEffects(current => current.filter(effect => !ids.includes(effect.id))), []);
   const latestMachine = useRef(machine);
   latestMachine.current = machine;
   const savedViewportRef = useRef(savedViewport);
@@ -252,9 +270,88 @@ export default function GraphEditor({
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const clearRipples = () => { if (preference.matches) setRipples([]); };
-    preference.addEventListener('change', clearRipples);
-    return () => preference.removeEventListener('change', clearRipples);
+    const clearMotionEffects = () => {
+      if (preference.matches) {
+        setRipples([]);
+        setRopeEffects([]);
+        liveRopeRef.current = null;
+      }
+    };
+    preference.addEventListener('change', clearMotionEffects);
+    return () => preference.removeEventListener('change', clearMotionEffects);
+  }, []);
+
+  useEffect(() => {
+    liveRopeRef.current = null;
+    setRopeEffects([]);
+  }, [machine.kind]);
+
+  const handlePoint = useCallback((nodeId: string, handleId: string | null | undefined, fallbackType: 'source' | 'target'): Point | null => {
+    const internal = instance?.getInternalNode(nodeId);
+    if (internal) {
+      const boundsList = fallbackType === 'source'
+        ? internal.internals.handleBounds?.source
+        : internal.internals.handleBounds?.target;
+      const handle = boundsList?.find((item) => !handleId || item.id === handleId) ?? boundsList?.[0];
+      if (handle) {
+        return {
+          x: internal.internals.positionAbsolute.x + handle.x + handle.width / 2,
+          y: internal.internals.positionAbsolute.y + handle.y + handle.height / 2,
+        };
+      }
+    }
+    const state = latestMachine.current.states.find((item) => item.id === nodeId);
+    if (!state) return null;
+    const isOut = handleId === 'out' || (!handleId && fallbackType === 'source');
+    return { x: state.x + (isOut ? RADIUS * 2 : 0), y: state.y + RADIUS };
+  }, [instance]);
+
+  const handleConnect = useCallback((connection: Connection) => {
+    const live = liveRopeRef.current;
+    liveRopeRef.current = null;
+    if (!connection.source || !connection.target) return;
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const startedAtSource = live
+        ? (connection.source === connection.target
+          ? live.fromHandleId === (connection.sourceHandle ?? 'out')
+          : live.fromNodeId === connection.source)
+        : true;
+      const sourcePoint = handlePoint(connection.source, connection.sourceHandle, 'source');
+      const targetPoint = handlePoint(connection.target, connection.targetHandle, 'target');
+      const fromAnchor = startedAtSource ? sourcePoint : targetPoint;
+      const toAnchor = startedAtSource ? targetPoint : sourcePoint;
+      if (fromAnchor && toAnchor) {
+        const tensionState = createTensionRope({
+          from: fromAnchor,
+          to: toAnchor,
+          liveRope: live?.rope ?? null,
+          selfLoop: connection.source === connection.target,
+        });
+        setRopeEffects((current) => [
+          ...current.slice(-2),
+          { id: ++ropeEffectSequence.current, kind: 'tension', state: tensionState, latchPoint: toAnchor },
+        ]);
+      }
+    }
+
+    onConnect(connection.source, connection.target);
+  }, [handlePoint, onConnect]);
+
+  const handleConnectStart = useCallback(() => {
+    liveRopeRef.current = null;
+  }, []);
+
+  const handleConnectEnd = useCallback(() => {
+    const live = liveRopeRef.current;
+    liveRopeRef.current = null;
+    if (!live || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (Math.hypot(live.to.x - live.from.x, live.to.y - live.from.y) < MIN_FALL_DISTANCE) return;
+    const fallState = createFallingRope(live.rope);
+    setRopeEffects((current) => [
+      ...current.slice(-2),
+      { id: ++ropeEffectSequence.current, kind: 'fall', state: fallState },
+    ]);
   }, []);
 
   const resolveAnchor = useCallback((canvas: HTMLElement, anchor: Exclude<PopupAnchor, { kind: 'toolbar' }>) => {
@@ -429,11 +526,13 @@ export default function GraphEditor({
       <h1 className="graph-watermark" title={machine.name || 'Autómata sin nombre'}>
         {machine.name || 'Autómata sin nombre'}
       </h1>
+      <LiveRopeContext.Provider value={liveRopeRef}>
       <ReactFlow<StateNode, TransitionEdge>
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        connectionLineComponent={RopeConnectionLine}
         onInit={setInstance}
         onMove={() => {
           repositionPopupRef.current();
@@ -449,7 +548,9 @@ export default function GraphEditor({
         onNodeClick={(_, node) => { onSelectState(node.id); }}
         onEdgeClick={(_, edge) => { const rule = edge.data?.rules.find((item) => item.selected) ?? edge.data?.rules[0]; if (rule) selectRule(rule.id); }}
         onPaneClick={() => { onSelectState(null); }}
-        onConnect={(connection) => { if (connection.source && connection.target) onConnect(connection.source, connection.target); }}
+        onConnectStart={handleConnectStart}
+        onConnect={handleConnect}
+        onConnectEnd={handleConnectEnd}
         ariaLabelConfig={ariaLabels}
         nodesFocusable
         edgesFocusable
@@ -465,12 +566,14 @@ export default function GraphEditor({
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#d1d5c7" />
         <CanvasRipples ripples={ripples} width={canvasSize.width} height={canvasSize.height} onExpire={expireRipples} />
+        <ConnectionRopeEffects effects={ropeEffects} onExpire={expireRopeEffects} />
         <Controls position="top-right" showInteractive={false} showFitView={false}>
           <ControlButton onClick={fitAll} title="Ajustar todos los estados a la vista" aria-label="Ajustar todos los estados a la vista">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2H2V6M10 2H14V6M2 10V14H6M14 10V14H10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </ControlButton>
         </Controls>
       </ReactFlow>
+      </LiveRopeContext.Provider>
       {machine.states.length === 0 && <div className="graph-editor__empty"><svg width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true"><circle cx="28" cy="26" r="18" stroke="currentColor" strokeWidth="1.5" /><path d="M1 26H10M5 21L10 26L5 31" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg><strong>Tu autómata empieza aquí</strong><p>Añade un estado para comenzar a construir el grafo.</p></div>}
       </div>
       <AnchoredPopup
