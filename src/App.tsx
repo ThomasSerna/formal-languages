@@ -78,7 +78,7 @@ function nextStatePosition(states: State[]): { x: number; y: number } {
 
 export default function App() {
   const [view, setView] = useState(viewFromLocation);
-  const [splashTarget, setSplashTarget] = useState<string | null>(null);
+  const [splashTarget, setSplashTarget] = useState<{ path: string; x: number; y: number } | null>(null);
   const [machines, setMachines] = useState<Record<MachineKind, Machine>>(() => Object.fromEntries(KINDS.map(kind => [kind, loadDraft(kind) ?? structuredClone(EXAMPLES[kind])])) as Record<MachineKind, Machine>);
   const [kind, setKind] = useState<MachineKind>('dfa');
   const [inputs, setInputs] = useState({ ...EXAMPLE_INPUTS });
@@ -261,7 +261,9 @@ export default function App() {
     if (event.detail === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       navigate(path);
     } else {
-      setSplashTarget(path);
+      // Keep the contact point relative to the viewport, even after a rotation.
+      const { clientWidth, clientHeight } = document.documentElement;
+      setSplashTarget({ path, x: event.clientX / clientWidth, y: event.clientY / clientHeight });
     }
   }
 
@@ -279,7 +281,7 @@ export default function App() {
   }
 
   const splash = splashTarget && (
-    <PaintSplash onCovered={() => navigate(splashTarget)} onFinish={() => setSplashTarget(null)} />
+    <PaintSplash origin={splashTarget} onCovered={() => navigate(splashTarget.path)} onFinish={() => setSplashTarget(null)} />
   );
   if (view === 'landing') {
     return <>
