@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { LIMITS, type CfgMachine, type CfgProduction, type Machine } from '../domain';
+import { LIMITS, nextId, type CfgMachine, type CfgProduction, type Machine } from '../domain';
 import {
   createInitialManualState, expandManualStep, formatProduction, formatRhs,
   groupProductionsByLeft, parseBnfRule, validateCfg, type ManualDerivationState,
@@ -82,7 +82,7 @@ function GrammarEditor({ machine, initialRule, onEdit }: {
     const productions = [...machine.productions];
     for (const right of alternatives) {
       if (!productions.some(prod => prod.left === left && prod.right.join('') === right.join(''))) {
-        productions.push({ id: crypto.randomUUID(), left, right });
+        productions.push({ id: nextId(productions, 'c'), left, right });
       }
     }
     if (productions.length === machine.productions.length) {

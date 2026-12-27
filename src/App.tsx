@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import type { CfgMachine, Machine, MachineKind, State, TmMachine } from './domain';
+import { nextId, type CfgMachine, type Machine, type MachineKind, type State, type TmMachine } from './domain';
 import { createRun, stepRun, validateInput, validateMachine } from './engine';
 import type { Run } from './engine';
 import { createBlankMachine, EXAMPLES, EXAMPLE_INPUTS } from './examples';
@@ -186,7 +186,7 @@ export default function App() {
     if (machine.states.length >= 50) return setNotice('El documento permite hasta 50 estados.');
     let number = machine.states.length;
     while (machine.states.some(state => state.name === `q${number}`)) number++;
-    const id = crypto.randomUUID();
+    const id = nextId(machine.states, 'q');
     const position = nextStatePosition(machine.states);
     changeMachine({ ...machine, states: [...machine.states, { id, name: `q${number}`, ...position }], initialStateIds: machine.states.length === 0 ? [id] : machine.initialStateIds });
     selectState(id);

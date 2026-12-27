@@ -60,6 +60,14 @@ export type CfgMachine = BaseMachine & {
 }
 export type Machine = FiniteMachine | PdaMachine | TmMachine | CfgMachine
 
+// IDs only need to be unique within one list. Keep existing IDs stable after deletions.
+export function nextId(items: readonly { id: string }[], prefix: string): string {
+  const ids = new Set(items.map(item => item.id))
+  let index = items.length
+  while (ids.has(prefix + index)) index++
+  return prefix + index
+}
+
 export const LIMITS = {
   states: 50,
   transitions: 300,
