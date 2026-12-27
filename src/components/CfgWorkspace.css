@@ -1,38 +1,20 @@
 .cfg-workspace {
-  --inset: clamp(16px, 2.5vw, 42px);
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--paper);
+  overflow: clip;
+  background: var(--ground);
+  isolation: isolate;
 }
 
-.cfg-heading, .cfg-title, .cfg-tools, .cfg-yield-bar, .cfg-result, .cfg-notice {
-  display: flex;
-  align-items: center;
-}
-
-.cfg-heading {
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px var(--inset);
-}
-
-.cfg-title { min-width: 0; gap: 12px; max-width: calc(50% - 236px); }
-.cfg-title > div { min-width: 0; }
-.cfg-title span { display: block; color: var(--muted); font-size: 13px; }
-.cfg-heading h1 {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font: 500 clamp(21px, 1.8vw, 26px)/1.22 Georgia, serif;
-  letter-spacing: -.025em;
-}
-
-.cfg-heading svg, .cfg-yield-bar svg, .cfg-sheet header svg, .cfg-transport svg {
-  width: 18px;
-  height: 18px;
+.cfg-toolbar svg,
+.cfg-sheet header svg,
+.cfg-transport svg {
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -41,50 +23,123 @@
   stroke-linejoin: round;
 }
 
-.cfg-title > svg { width: 36px; height: 36px; color: var(--accent); }
-.cfg-tools { gap: 6px; }
-.cfg-tools button, .cfg-yield-bar button, .cfg-sheet button, .cfg-test button { min-height: 44px; }
-.cfg-tools .primary { margin-left: 4px; }
-.cfg-yield-bar {
-  gap: 6px;
-  min-height: 52px;
-  padding: 3px var(--inset);
-  border-block: 1px solid var(--border);
-  background: var(--ground);
+.cfg-sheet header svg,
+.cfg-transport svg {
+  width: 18px;
+  height: 18px;
 }
 
-.cfg-yield-bar button { flex-shrink: 0; color: var(--activity); }
-.cfg-yield-bar button:disabled { opacity: .55; }
-.cfg-yield-bar .cfg-reset { width: 44px; }
-.cfg-result { flex: 1; gap: 12px; min-width: 0; color: var(--activity-ink); }
-.cfg-result > span { font-size: 14px; font-weight: 600; }
-.cfg-result code {
-  display: block;
-  min-width: 0;
-  padding-block: 2px;
-  overflow-x: auto;
-  white-space: nowrap;
-  font-size: 20px;
-  line-height: 1.25;
-  letter-spacing: .04em;
+.cfg-notice {
+  position: absolute;
+  top: 68px;
+  left: 16px;
+  right: 16px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  border: 1px solid #e6c2aa;
+  border-radius: 10px;
+  background: var(--accent-wash);
+  color: #703921;
+  box-shadow: 0 8px 24px rgba(35, 54, 40, 0.14);
+  font-size: 14px;
 }
-.cfg-result .is-pending { font-weight: 650; color: var(--accent); }
-.cfg-notice { gap: 12px; padding-inline: var(--inset); background: var(--accent-wash); font-size: 14px; }
 .cfg-notice span { flex: 1; overflow-wrap: anywhere; }
 
+/* Full-bleed interactive dotted canvas matching GraphEditor. */
 .cfg-canvas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+  display: flex;
   flex: 1;
+  min-width: 0;
   min-height: 0;
-  background: radial-gradient(circle, #d6dacf 1px, transparent 1.1px) center / 20px 20px, var(--ground);
+  overflow: clip;
 }
-.cfg-canvas > button { place-self: center; }
 
-/* Keep a readable node size and scroll the tree locally, including in the test panel. */
+.cfg-canvas-empty {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  background: radial-gradient(circle, #d1d5c7 1px, transparent 1.1px) center / 20px 20px, var(--ground);
+}
+
+.cfg-tree-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+
+.cfg-tree-canvas > .react-flow {
+  position: absolute;
+  inset: 0;
+  overflow: clip !important;
+}
+
+.cfg-tree-canvas .react-flow__controls {
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  margin: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.cfg-tree-canvas .react-flow__controls-button {
+  width: 44px;
+  height: 44px;
+  padding: 12px;
+  border-right: 1px solid var(--border);
+  border-bottom: 0;
+  color: var(--muted);
+  background: var(--paper);
+  box-sizing: border-box;
+}
+
+.cfg-tree-canvas .react-flow__controls-button:last-child {
+  border-right: 0;
+}
+
+.cfg-tree-canvas .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.cfg-tree-canvas .react-flow__controls-button:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+/* World-space static tree rendered inside ReactFlow ViewportPortal. */
+.cfg-tree-world {
+  --node: 52px;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+.cfg-tree-world .cfg-tree-svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cfg-tree-world .cfg-tree-node-group {
+  pointer-events: none;
+}
+
+.cfg-tree-world button.cfg-tree-node-group {
+  pointer-events: auto;
+}
+
+/* Compact local-scroll tree used inside History sheet and Probar cadena panel. */
 .cfg-tree-frame {
-  --level: 60px;
+  --level: 62px;
   --column: 58px;
   --node: 36px;
   --reserve: 0px;
@@ -92,13 +147,6 @@
   min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
-}
-
-.cfg-canvas .cfg-tree-frame {
-  --level: clamp(68px, 10dvh, 96px);
-  --column: clamp(59px, 7vw, 104px);
-  --node: clamp(44px, 3.5vw, 54px);
-  --reserve: 74px;
 }
 
 .cfg-tree-extent {
@@ -118,10 +166,30 @@
   height: calc(var(--rows) * var(--level));
 }
 
-.cfg-tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cfg-tree-svg line { stroke: #93a895; stroke-width: 1.65; }
-.cfg-tree-svg .is-current { stroke: var(--activity); }
-.cfg-tree-svg .is-future { stroke-dasharray: 4 3; }
+.cfg-tree-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cfg-tree-svg path {
+  fill: none;
+  stroke: #93a895;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.cfg-tree-svg .is-current {
+  stroke: var(--activity);
+  stroke-width: 2.1;
+}
+
+.cfg-tree-svg .is-future {
+  stroke-dasharray: 4 3;
+}
+
 .cfg-tree-node-group {
   position: absolute;
   translate: -50% -50%;
@@ -135,7 +203,8 @@
   border-radius: 50%;
   background: var(--activity-wash);
   color: var(--activity-ink);
-  font: italic 500 calc(var(--node) * .56)/1 'STIX Two Text', Georgia, serif;
+  font: italic 500 calc(var(--node) * .54)/1 'STIX Two Text', Georgia, serif;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 .cfg-tree-node-group.is-terminal {
@@ -158,6 +227,8 @@
 }
 
 .cfg-tree-node-group.is-future { opacity: .55; }
+
+/* Production picker anchored in screen coordinates above ReactFlow viewport. */
 .cfg-rules {
   position: absolute;
   top: calc(50% - var(--reserve) / 2 + var(--dy) * var(--level) + var(--node) / 2 + 14px);
@@ -167,11 +238,20 @@
   flex-wrap: wrap;
   justify-content: center;
   width: max-content;
-  max-width: min(390px, 100vw - 22px);
+  max-width: min(390px, calc(100% - 24px));
   max-height: 162px;
   overflow: auto;
   padding: 5px;
   gap: 8px;
+}
+
+.cfg-rules--anchored {
+  z-index: 10;
+  top: 0;
+  left: 0;
+  translate: none;
+  transform-origin: var(--rules-origin, 50% 0%);
+  pointer-events: auto;
 }
 
 .cfg-rules button {
@@ -179,21 +259,300 @@
   max-width: 100%;
   border-color: #92a592;
   background: var(--paper);
-  box-shadow: 0 2px 4px #4531190a;
+  box-shadow: 0 2px 6px rgba(35, 54, 40, 0.1);
   overflow-wrap: anywhere;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out);
 }
+.cfg-rules button:active { transform: scale(0.97); }
 .cfg-manual-option { font: 500 17px/1.35 'SFMono-Regular', Consolas, monospace; }
-.cfg-rules > span { padding: 8px; background: var(--paper); color: var(--inconclusive); font-size: 14px; }
+.cfg-rules > span { padding: 8px 12px; border-radius: 9px; border: 1px solid #e4d2ad; background: var(--paper); color: var(--inconclusive); font-size: 14px; }
+
 .cfg-next-hint {
   position: absolute;
-  left: 50%;
-  top: calc(50% + var(--rows) * var(--level) / 2 - var(--reserve) / 2 + 6px);
-  translate: -50% 0;
-  padding: 3px 8px;
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 999px;
   white-space: nowrap;
   color: var(--muted);
-  background: var(--ground);
+  background: #f8f6efe6;
+  font-size: 13.5px;
+  pointer-events: none;
+}
+
+/* Bottom floating controls inspired by Automata's watermark + frosted pill toolbar. */
+.cfg-bottom-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.cfg-bottom-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cfg-watermark {
+  max-width: 100%;
+  margin: 0;
+  padding-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  color: var(--muted);
+  pointer-events: none;
+  user-select: none;
+}
+
+.cfg-yield-bar {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 14px;
+  border: 1px solid rgba(165, 174, 156, 0.8);
+  border-radius: 999px;
+  background: #fffdf7f0;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px -4px rgba(35, 54, 40, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  pointer-events: auto;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.cfg-yield-bar.is-complete {
+  border-color: rgba(50, 101, 84, 0.45);
+  background: #f6fbf7f2;
+}
+
+.cfg-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--activity-ink);
+}
+
+.cfg-result > span {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--activity-wash);
+  color: var(--activity-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cfg-result code {
+  display: block;
+  min-width: 0;
+  padding-block: 1px;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: .04em;
+}
+
+.cfg-result .is-pending {
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.cfg-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
+.cfg-history-group {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 40px;
+  border: 1px solid rgba(165, 174, 156, 0.8);
+  border-radius: 999px;
+  background: #fffdf7f0;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px -4px rgba(35, 54, 40, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+}
+
+.cfg-history-group button {
+  min-height: 38px;
+  padding: 6px 11px;
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--activity-ink);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms var(--ease-out);
+}
+
+.cfg-history-group button:last-child {
+  border-right: 0;
+}
+
+.cfg-history-group button:first-child {
+  padding-left: 13px;
+}
+
+.cfg-history-group .cfg-reset {
+  width: 40px;
+  padding: 6px;
+}
+
+.cfg-history-group button:disabled {
+  color: #6b7169;
+  background: transparent;
+  opacity: 0.55;
+}
+
+.cfg-history-group button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.cfg-grammar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cfg-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid rgba(165, 174, 156, 0.8);
+  border-radius: 999px;
+  background: #fffdf7f0;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px -4px rgba(35, 54, 40, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out);
+}
+
+.cfg-pill-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cfg-edit-btn svg {
+  color: var(--accent);
+}
+
+.cfg-label-compact {
+  display: none;
+}
+
+.cfg-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 160ms var(--ease-out);
+}
+
+.cfg-pill-btn[aria-expanded=true] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent-hover);
+}
+
+.cfg-pill-btn[aria-expanded=true] .cfg-chevron {
+  transform: rotate(180deg);
+}
+
+.cfg-popover-wrap {
+  position: relative;
+  z-index: 40;
+}
+
+.cfg-popover-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 8px 26px #273a2d2b, 0 0 0 1px var(--border);
+  transform-origin: bottom right;
+}
+
+.cfg-file-menu-actions {
+  width: 220px;
+}
+
+.cfg-examples-menu {
+  width: min(300px, calc(100vw - 24px));
+  display: grid;
+  gap: 2px;
+}
+
+.cfg-popover-menu button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
   font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.cfg-examples-menu button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-block: 8px;
+}
+
+.cfg-examples-menu button.is-current {
+  background: var(--accent-wash);
+  color: var(--accent-hover);
+}
+
+.cfg-examples-menu code {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.cfg-popover-menu hr {
+  margin: 6px;
+  border: 0;
+  border-top: 1px solid var(--border);
 }
 
 /* Editing and past steps stay available without taking space from the canvas. */
@@ -210,6 +569,7 @@
   overscroll-behavior: contain;
 }
 
+.cfg-sheet button, .cfg-test button { min-height: 44px; }
 .cfg-sheet::backdrop { background: #213b343d; }
 .cfg-sheet > div { padding: 12px 22px 22px; }
 .cfg-sheet header, .cfg-add-rule, .cfg-confirm, .cfg-bnf-row, .cfg-bnf-row > div {
@@ -230,9 +590,6 @@
 .cfg-sheet header button { width: 44px; }
 .cfg-sheet h2 { font: 500 24px/1.25 Georgia, serif; }
 .cfg-confirm { flex-wrap: wrap; justify-content: flex-end; margin-top: 20px; }
-.cfg-picker { display: grid; gap: 6px; }
-.cfg-picker > button { justify-content: space-between; flex-wrap: wrap; gap: 4px; min-height: 50px; }
-.cfg-picker code { color: var(--muted); font-size: 13px; font-weight: 400; }
 .cfg-edit form label { margin-bottom: 6px; }
 .cfg-edit input { font-size: 16px; font-weight: 400; }
 .cfg-add-rule input, .cfg-edit .input-alphabet button { font-family: 'SFMono-Regular', Consolas, monospace; }
@@ -303,20 +660,66 @@
 .cfg-tree-compare-grid figcaption { margin-bottom: 6px; }
 .cfg-test .cfg-tree-node-group, .cfg-sheet .cfg-tree-node-group { min-height: 0; }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   button.cfg-tree-node-group.is-leaf:hover { background: var(--accent); color: var(--paper); border-color: var(--accent-hover); }
   .cfg-rules button:hover, button.cfg-tree-node-group.is-parent:hover { background: var(--activity-wash); border-color: var(--activity); }
+  .cfg-tree-canvas .react-flow__controls-button:hover { color: var(--accent); background: var(--accent-wash); }
+  .cfg-history-group button:hover:not(:disabled) { background: var(--activity-wash); color: var(--activity-ink); }
+  .cfg-pill-btn:hover:not(:disabled) { border-color: #939d8e; background: var(--accent-wash); }
+  .cfg-popover-menu button:hover:not(:disabled) { background: var(--accent-wash); border-color: transparent; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cfg-canvas .cfg-tree-node-group, .cfg-rules, .cfg-sheet[open] { animation: cfg-reveal 180ms var(--ease-out); }
-  .cfg-canvas .cfg-tree-svg line { animation: cfg-reveal 165ms var(--ease-out); }
-  @keyframes cfg-reveal { from { opacity: 0; transform: translateY(-4px); } }
+  .cfg-tree-world .cfg-tree-node-group,
+  .cfg-sheet[open] {
+    animation: cfg-reveal 180ms var(--ease-out);
+  }
+  .cfg-rules--anchored {
+    animation: cfg-rules-in 170ms var(--ease-out);
+  }
+  .cfg-popover-menu {
+    animation: cfg-popover-in 150ms var(--ease-out);
+  }
+  .cfg-tree-world .cfg-tree-svg path {
+    animation: cfg-reveal 165ms var(--ease-out);
+  }
+  @keyframes cfg-reveal {
+    from { opacity: 0; transform: translateY(-4px); }
+  }
+  @keyframes cfg-rules-in {
+    from { opacity: 0; transform: scale(0.95); }
+  }
+  @keyframes cfg-popover-in {
+    from { opacity: 0; transform: scale(0.95) translateY(4px); }
+  }
 }
 
-@media (max-width: 1160px) {
-  .cfg-heading { padding-top: 70px; }
-  .cfg-title { max-width: none; }
+[data-input=keyboard] .cfg-rules--anchored,
+[data-input=keyboard] .cfg-popover-menu {
+  animation: none;
+}
+
+@media (max-width: 960px) {
+  .cfg-bottom-bar {
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .cfg-bottom-left {
+    width: 100%;
+  }
+  .cfg-toolbar {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cfg-notice {
+    top: 58px;
+    left: 12px;
+    right: 12px;
+  }
 }
 
 @media (max-width: 920px) {
@@ -325,32 +728,122 @@
 }
 
 @media (max-width: 680px) {
-  .cfg-heading { flex-wrap: wrap; gap: 4px; padding-block: 66px 5px; }
-  .cfg-title { width: 100%; }
-  .cfg-workspace[data-testing=true] .cfg-title { display: none; }
-  .cfg-title > svg { width: 30px; height: 30px; }
-  .cfg-tools { justify-content: space-between; width: 100%; gap: 0; }
-  .cfg-tools .primary { padding-inline: 8px; margin-left: 0; }
-  .cfg-yield-bar { gap: 0; padding-inline: 12px; }
-  .cfg-yield-bar button { gap: 4px; padding-inline: 7px; }
-  .cfg-result { display: block; }
-  .cfg-result > span { display: block; font-size: 11px; }
-  .cfg-result code { font-size: 17px; }
+  .cfg-tree-canvas .react-flow__controls {
+    margin: 54px 8px 8px;
+  }
+  .cfg-bottom-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name name'
+      'yield history'
+      'grammar grammar';
+    align-items: center;
+    gap: 5px 6px;
+  }
+  .cfg-bottom-left,
+  .cfg-toolbar {
+    display: contents;
+  }
+  .cfg-watermark {
+    grid-area: name;
+  }
+  .cfg-workspace[data-testing=true] .cfg-watermark {
+    display: none;
+  }
+  .cfg-yield-bar {
+    grid-area: yield;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+  .cfg-result {
+    width: 100%;
+    gap: 8px;
+  }
+  .cfg-result > span {
+    font-size: 11px;
+    padding: 1px 7px;
+  }
+  .cfg-result code {
+    font-size: 16px;
+  }
+  .cfg-history-group {
+    grid-area: history;
+    min-height: 44px;
+    pointer-events: auto;
+  }
+  .cfg-history-group button,
+  .cfg-history-group button:first-child,
+  .cfg-history-group .cfg-reset {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .cfg-history-group button > span {
+    display: none;
+  }
+  .cfg-grammar-group {
+    grid-area: grammar;
+    position: relative;
+    width: 100%;
+    gap: 5px;
+    pointer-events: auto;
+  }
+  .cfg-grammar-group > .cfg-pill-btn,
+  .cfg-popover-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+  .cfg-popover-wrap {
+    position: static;
+    display: flex;
+  }
+  .cfg-popover-wrap > .cfg-pill-btn {
+    width: 100%;
+  }
+  .cfg-pill-btn {
+    min-height: 44px;
+    padding: 6px 8px;
+    gap: 4px;
+    font-size: 12.5px;
+  }
+  .cfg-label-full { display: none; }
+  .cfg-label-compact { display: inline; }
+  .cfg-popover-menu {
+    right: 0;
+    left: auto;
+    max-width: calc(100vw - 16px);
+  }
   .cfg-sheet > div { padding: 8px 14px 16px; }
   .cfg-test { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
   .cfg-tree-compare-grid { grid-template-columns: minmax(0, 1fr); }
   .cfg-test .cfg-tree-frame, .cfg-sheet .cfg-tree-frame { --node: 44px; }
+  .cfg-notice { top: 54px; left: 8px; right: 8px; padding: 10px 12px; }
 }
 
 @media (max-width: 365px) {
-  .cfg-tools button, .cfg-yield-bar button { font-size: 13px; }
-  .cfg-tools button.text-button { padding-inline: 5px; }
-  .cfg-yield-bar button:not(.cfg-reset) svg { display: none; }
+  .cfg-pill-btn {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
 }
 
-@media (max-height: 580px) {
-  .cfg-heading { padding-block: 6px; padding-top: 62px; }
-  .cfg-title { display: none; }
-  .cfg-tools { margin-left: auto; }
-  .cfg-canvas .cfg-tree-frame { --level: 60px; --reserve: 60px; --node: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .cfg-tree-canvas .canvas-ripples { visibility: hidden; }
+  .cfg-tree-node-group,
+  .cfg-rules button,
+  .cfg-history-group button,
+  .cfg-pill-btn,
+  .cfg-chevron {
+    transition: none;
+  }
+  .cfg-rules button:active,
+  .cfg-history-group button:active,
+  .cfg-pill-btn:active {
+    transform: none;
+  }
 }
