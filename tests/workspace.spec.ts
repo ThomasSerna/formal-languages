@@ -17,12 +17,14 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
     await expect(page.locator('.simulator')).toBeHidden();
     await expect(page.locator('.workspace-top, .guide, .guide-link, .graph-editor__hint')).toHaveCount(0);
     await expect(page.locator('.reference-section')).toHaveCount(0);
-    const panels = ['simulation', 'proof', 'formal', 'theory'];
-    const theory = page.getByRole('button', { name: 'Entender este modelo' });
+    const panels = ['simulation', 'proof', 'formal'];
+    const theory = page.getByRole('button', { name: 'Entender este modelo', exact: true });
     await expect(theory).toHaveText('');
     await expect(theory.locator('svg')).toBeVisible();
-    await expect(page.locator('#theory-content, #proof-content').locator('a[target="_blank"]')).toHaveCount(0);
-    await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length);
+    await expect(theory).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(theory).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#proof-content a[target="_blank"]')).toHaveCount(0);
+    await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length + 1);
     for (const panel of panels) {
       await expect(page.locator(`#${panel}-toggle`)).toHaveAttribute('aria-expanded', 'false');
       await expect(page.locator(`#${panel}-toggle`)).toHaveAttribute('aria-controls', `${panel}-content`);
@@ -40,6 +42,17 @@ for (const [width, height] of [[1280, 720], [1366, 768], [768, 900], [390, 667]]
     const fullCanvas = (await canvas.boundingBox())!;
     expect(fullCanvas.height).toBeGreaterThan(height * (width > 850 ? .75 : .5));
     await page.screenshot({ path: testInfo.outputPath('lienzo.png') });
+    await theory.press('Enter');
+    const help = page.getByRole('dialog', { name: 'Entender este modelo' });
+    await expect(help).toBeInViewport({ ratio: 1 });
+    await expect(help.locator('.floating-handle')).toBeFocused();
+    await expect(help.getByRole('link')).toHaveCount(0);
+    await expect(theory).toHaveAttribute('aria-controls', 'theory-content');
+    await expect(help).toHaveId('theory-content');
+    expect(await canvas.boundingBox()).toEqual(fullCanvas);
+    await page.keyboard.press('Escape');
+    await expect(help).toBeHidden();
+    await expect(theory).toBeFocused();
     await canvas.locator('.react-flow__node[data-id="q0"]').click();
     const popup = page.getByRole('dialog', { name: 'Inspector del autómata' });
     const bubble = (await popup.boundingBox())!;
@@ -78,8 +91,14 @@ test('los paneles conservan cálculo, entrada, historial y rama en los cuatro mo
     const input = await page.getByLabel('Cadena de entrada', { exact: true }).inputValue();
     await page.getByRole('button', { name: 'Historial', exact: true }).click();
     const execution = await page.locator('.execution-layout').textContent();
-    const panels = model === 'AFD' || model === 'AFN' ? ['simulation', 'proof', 'formal', 'theory'] : ['simulation', 'formal', 'theory'];
-    await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length);
+    const panels = model === 'AFD' || model === 'AFN' ? ['simulation', 'proof', 'formal'] : ['simulation', 'formal'];
+    await expect(page.locator('.dock-controls > button')).toHaveCount(panels.length + 1);
+    await page.locator('#theory-toggle').click();
+    await expect(page.getByRole('dialog', { name: 'Entender este modelo' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Historial' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#theory-toggle')).toBeFocused();
+    await expect(page.locator('.execution-layout')).toHaveText(execution!);
     for (const panel of panels) {
       await page.locator(`#${panel}-toggle`).click();
       await expect(page.locator('.simulator')).toBeHidden();
@@ -96,9 +115,9 @@ test('los paneles conservan cálculo, entrada, historial y rama en los cuatro mo
   }
 });
 
-test('los cuatro paneles son exclusivos y se abren con teclado', async ({ page }) => {
+test('los tres paneles de la bandeja son exclusivos y se abren con teclado', async ({ page }) => {
   await page.goto('lab');
-  for (const [index, panel] of ['simulation', 'proof', 'formal', 'theory'].entries()) {
+  for (const [index, panel] of ['simulation', 'proof', 'formal'].entries()) {
     const toggle = page.locator(`#${panel}-toggle`);
     await toggle.focus();
     await page.keyboard.press(index === 1 ? 'Space' : 'Enter');
@@ -121,17 +140,16 @@ test('la referencia seleccionada permanece abierta y cambia con el modelo', asyn
     ['Pila', 'P = (Q, Σ, Γ, δ, s, ⊥, F)', 'Autómata de pila.'],
     ['Turing', 'M = (Q, Σ, Γ, ⊢, ␣, δ, s, t, r)', 'Máquina de Turing.'],
   ];
-  for (const panel of ['formal', 'theory']) {
-    await page.locator(`#${panel}-toggle`).click();
-    for (const [model, tuple, theory] of models) {
-      await page.getByRole('button', { name: new RegExp(`^${model}\\b`) }).click();
-      await expect(page.locator(`#${panel}-toggle`)).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.locator('.dock-content:visible')).toHaveCount(1);
-      await expect(page.locator(`#${panel}-content`)).toBeVisible();
-      if (panel === 'formal') await expect(page.locator('#formal-content .formula')).toHaveText(tuple);
-      else await expect(page.locator('#theory-content .theory strong')).toHaveText(theory);
-      await expect(page.locator('.simulator')).toBeHidden();
-    }
+  await page.locator('#formal-toggle').click();
+  await page.locator('#theory-toggle').click();
+  for (const [model, tuple, theory] of models) {
+    await page.getByRole('button', { name: new RegExp(`^${model}\\b`) }).click();
+    await expect(page.locator('#formal-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#theory-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.dock-content:visible')).toHaveCount(1);
+    await expect(page.locator('#formal-content .formula')).toHaveText(tuple);
+    await expect(page.locator('#theory-content .theory strong')).toHaveText(theory);
+    await expect(page.locator('.simulator')).toBeHidden();
   }
 });
 
@@ -181,16 +199,16 @@ test('el enlace de salto abre la bandeja y plegarla pausa la reproducción', asy
   await expect(page.locator('.step-count strong')).toHaveText('1');
   await page.locator('#simulation-toggle').click();
   await expect(page.getByRole('button', { name: 'Reproducir', exact: true })).toBeVisible();
-  for (const [index, panel] of ['formal', 'theory'].entries()) {
-    await page.getByRole('button', { name: 'Reproducir', exact: true }).click();
-    await page.clock.runFor(300);
-    await expect(page.locator('.step-count strong')).toHaveText(String(index + 2));
-    await page.locator(`#${panel}-toggle`).click();
-    await page.clock.runFor(900);
-    await expect(page.locator('.step-count strong')).toHaveText(String(index + 2));
-    await page.locator('#simulation-toggle').click();
-    await expect(page.getByRole('button', { name: 'Reproducir', exact: true })).toBeVisible();
-  }
+  await page.getByRole('button', { name: 'Reproducir', exact: true }).click();
+  await page.locator('#theory-toggle').click();
+  await page.clock.runFor(300);
+  await expect(page.locator('.step-count strong')).toHaveText('2');
+  await expect(page.locator('#simulation-content')).toBeVisible();
+  await page.locator('#formal-toggle').click();
+  await page.clock.runFor(900);
+  await expect(page.locator('.step-count strong')).toHaveText('2');
+  await page.locator('#simulation-toggle').click();
+  await expect(page.getByRole('button', { name: 'Reproducir', exact: true })).toBeVisible();
 });
 
 test('los botones de roles conservan la multiplicidad de cada modelo', async ({ page }) => {

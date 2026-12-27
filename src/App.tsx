@@ -4,7 +4,7 @@ import { createRun, stepRun, validateInput, validateMachine } from './engine';
 import type { Run } from './engine';
 import { createBlankMachine, EXAMPLES, EXAMPLE_INPUTS } from './examples';
 import { exportMachine, loadDraft, parseMachineJson, saveDraft } from './storage';
-import { MODEL_NAMES, MODEL_SHORT } from './format';
+import { MODEL_SHORT } from './format';
 import GraphEditor, { type SavedGraphViewport } from './components/GraphEditor';
 import type { PopupAnchor } from './components/AnchoredPopup';
 import TmTableEditor from './components/TmTableEditor';
@@ -13,6 +13,7 @@ import CfgWorkspace from './components/CfgWorkspace';
 import Inspector from './components/Inspector';
 import Simulator from './components/Simulator';
 import FormalDefinition from './components/FormalDefinition';
+import ModelTheory from './components/ModelTheory';
 import LanguageProof from './components/LanguageProof';
 import type { ProofActivity } from './components/LanguageProof';
 import LandingHero from './components/LandingHero';
@@ -32,12 +33,11 @@ function viewFromLocation() {
 type TapeChange = { index: number; before: string | undefined; after: string | undefined };
 type Entry = { run: Run; change?: TapeChange };
 type Simulation = { current: Run; entries: Entry[]; cursor: number };
-type Panel = 'simulation' | 'proof' | 'formal' | 'theory';
+type Panel = 'simulation' | 'proof' | 'formal';
 const PANELS: { id: Panel; label: string; compact: string; icon: string }[] = [
   { id: 'simulation', label: 'Probar cadena', compact: 'Probar', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 8l6 4-6 4Z' },
   { id: 'proof', label: 'Comprobar lenguaje', compact: 'Comprobar', icon: 'M4 5h16M4 10h10M4 15h6m3 2 3 3 5-6' },
   { id: 'formal', label: 'Definición formal', compact: 'Definición', icon: 'M9 3C3 3 9 12 3 12c6 0 0 9 6 9M15 3c6 0 0 9 6 9-6 0 0 9-6 9' },
-  { id: 'theory', label: 'Entender este modelo', compact: 'Modelo', icon: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14' },
 ];
 
 // Keep tape edits, not a complete copy of a growing tape for every history entry.
@@ -386,23 +386,21 @@ export default function App() {
           <div className="dock-controls">
             {visiblePanels.map(panel => {
               const showIssues = panel.id === 'simulation' && issues.length > 0;
-              const iconOnly = panel.id === 'theory' && kind !== 'cfg';
               return (
-                <button key={panel.id} id={`${panel.id}-toggle`} className={iconOnly ? 'text-button dock-icon-only' : 'text-button'}
-                  aria-label={panel.label} title={iconOnly ? panel.label : undefined}
+                <button key={panel.id} id={`${panel.id}-toggle`} className="text-button"
+                  aria-label={panel.label}
                   aria-describedby={showIssues ? 'simulation-validation-count' : undefined}
                   aria-expanded={activePanel === panel.id} aria-controls={`${panel.id}-content`} onClick={() => togglePanel(panel.id)}>
-                  <svg className="dock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
                     <path d={panel.icon} />
                   </svg>
-                  {!iconOnly && <>
-                    <span className="dock-label-full">{panel.label}</span>
-                    <span className="dock-label-compact" aria-hidden="true">{panel.compact}</span>
-                  </>}
+                  <span className="dock-label-full">{panel.label}</span>
+                  <span className="dock-label-compact" aria-hidden="true">{panel.compact}</span>
                   {showIssues && <span id="simulation-validation-count" className="validation-count">{issues.length} {issues.length === 1 ? 'detalle' : 'detalles'}</span>}
                 </button>
               );
             })}
+            <ModelTheory kind={kind} />
           </div>
         </div>
         {kind === 'cfg' ? (
@@ -420,9 +418,6 @@ export default function App() {
         </div>
         <div id="formal-content" className="dock-content reference-content" role="region" aria-labelledby="formal-toggle" hidden={activePanel !== 'formal'}>
           <div id="formal-reference"><FormalDefinition machine={machine} onSelectState={selectState} onSelectTransition={selectTransition} /></div>
-        </div>
-        <div id="theory-content" className="dock-content reference-content" role="region" aria-labelledby="theory-toggle" hidden={activePanel !== 'theory'}>
-          <div className="theory"><p><strong>{MODEL_NAMES[kind]}.</strong> {kind === 'dfa' ? 'Tiene exactamente una transición por cada par estado–símbolo. Un estado final solo acepta cuando ya no queda entrada. Durante la construcción puedes guardar un borrador incompleto; para ejecutarlo, δ debe estar definida en todo Q × Σ.' : kind === 'nfa' ? 'Mantiene un conjunto de estados posibles, comenzando por S. Cada símbolo actualiza ese conjunto. La clausura ε añade todos los estados alcanzables sin consumir entrada, incluso al inicio y al final. Se acepta si algún estado activo pertenece a F al terminar la cadena.' : kind === 'pda' ? 'La configuración incluye estado, entrada pendiente y contenido de la pila. Una transición retira el tope A y lo reemplaza por una palabra γ de Γ*. El extremo izquierdo de γ queda arriba. ε permite no leer entrada o retirar sin reemplazar; no significa que se pueda ignorar el tope. Aquí aceptamos por estado final con la entrada consumida, aunque la pila no esté vacía.' : kind === 'tm' ? 'Tiene una cinta infinita hacia la derecha. La configuración inicial pone el cabezal sobre el marcador ⊢ y la entrada a su derecha; las otras celdas contienen blanco ␣. Una regla lee, escribe, mueve L o R y cambia de estado. El marcador nunca se sobrescribe ni se cruza. Alcanzar t acepta; alcanzar r rechaza. Una ejecución puede no terminar.' : 'G = (N, Σ, P, S) consta de un conjunto finito de no terminales N, un conjunto disjunto de terminales Σ, un símbolo inicial S ∈ N y producciones P ⊆ N × (N ∪ Σ)*. Un paso de derivación β A γ → β α γ sustituye el no terminal A por α cuando (A → α) ∈ P. El lenguaje generado es L(G) = {x ∈ Σ* | S →* x}. La derivación más a la izquierda (→_L) expande siempre el no terminal situado más a la izquierda; la más a la derecha (→_R), el situado más a la derecha. Todo árbol de derivación tiene por frontera (yield) la secuencia de sus hojas terminales de izquierda a derecha; la gramática es ambigua si una cadena admite dos o más árboles de derivación distintos.'}</p><p>ε es la cadena vacía; ∅ es un conjunto sin elementos.{kind !== 'cfg' && ' Un resultado inconcluso indica que la simulación alcanzó un límite de recursos, y no demuestra rechazo.'}</p></div>
         </div>
         </div>
       </section>
