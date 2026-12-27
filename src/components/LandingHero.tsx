@@ -187,7 +187,7 @@ export default function LandingHero({ onEnterLab }: { onEnterLab: (kind?: Machin
     <section className="landing-screen" aria-label="Laboratorio de lenguajes formales">
       <header className="landing-header">
         <div className="landing-brand">
-          <img width="44" height="44" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
+          <img width="44" height="44" src={`${import.meta.env.BASE_URL}automata.svg`} alt="" />
           Autómata
         </div>
         <button className="text-button" aria-haspopup="dialog" onClick={() => references.current?.showModal()}>
@@ -214,10 +214,11 @@ export default function LandingHero({ onEnterLab }: { onEnterLab: (kind?: Machin
         <div className="landing-models">
           {KINDS.map(item => (
             <button key={item} className="landing-model-card" onClick={() => onEnterLab(item)}>
-              <ModelIcon kind={item} />
-              <Arrow />
-              <span className="card-title">{MODEL_SHORT[item]}</span>
-              <span className="card-description">{MODEL_NAMES[item]}</span>
+              <span className="model-key">
+                <ModelIcon kind={item} />
+                <span className="card-title">{MODEL_SHORT[item]}</span>
+                <span className="card-description">{MODEL_NAMES[item]}</span>
+              </span>
             </button>
           ))}
         </div>

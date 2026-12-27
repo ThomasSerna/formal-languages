@@ -75,20 +75,28 @@ for (const width of [320, 390, 768, 1024]) {
   });
 }
 
-test('el ejemplo de portada procesa 1010, se pausa y se puede repetir', async ({ page }) => {
-  await page.clock.install();
+test('el grafo es una ilustración y las teclas de modelo se elevan sin mover el área de clic', async ({ page }) => {
   await page.goto('');
-  const demo = page.getByRole('group', { name: 'Cantidad par de unos' });
-  await demo.getByRole('button', { name: 'Reproducir ejemplo' }).click();
-  await page.clock.runFor(900);
-  await demo.getByRole('button', { name: 'Pausar ejemplo' }).click();
-  await page.clock.runFor(1800);
-  await expect(demo.getByRole('status')).toHaveText('Paso 1, estado q1');
-  await demo.getByRole('button', { name: 'Reproducir ejemplo' }).click();
-  await page.clock.runFor(2700);
-  await expect(demo.getByRole('status')).toHaveText('Aceptada');
-  await demo.getByRole('button', { name: 'Repetir ejemplo' }).click();
-  await expect(demo.getByRole('status')).toHaveText('Paso 0, estado q0');
+  const graph = page.getByRole('img', { name: /Autómata de ejemplo/ });
+  await expect(graph).toBeVisible();
+  await expect(page.locator('.landing-demo button, .demo-word')).toHaveCount(0);
+  const logo = await page.locator('.landing-brand img').getAttribute('src');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', logo!);
+
+  const card = page.locator('.landing-model-card').first();
+  await expect(card.locator('svg')).toHaveCount(1);
+  const face = card.locator('.model-key');
+  const top = (await card.boundingBox())!.y;
+  await card.hover();
+  await expect.poll(async () => (await face.boundingBox())!.y).toBeLessThan(top - 4);
+  expect((await card.boundingBox())!.y).toBe(top);
+  await page.mouse.down();
+  await expect.poll(async () => (await face.boundingBox())!.y).toBeGreaterThanOrEqual(top);
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await card.hover();
+  await expect(face).toHaveCSS('transform', 'none');
 });
 
 test('el ejemplo AFD avanza, retrocede y acepta; la entrada inválida explica el error', async ({ page }) => {
