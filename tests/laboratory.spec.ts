@@ -70,36 +70,69 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
 });
 
-test('la pintura cubre la pantalla antes de cambiar de vista en ambos sentidos', async ({ page }) => {
+test('la mancha nace en el clic y cubre la pantalla antes de cambiar de vista en ambos sentidos', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('?origen=curso');
   await pauseClock(page);
   const splash = page.locator('canvas.paint-splash');
-  const coverage = () => splash.evaluate((canvas: HTMLCanvasElement) => {
+  const coverage = (point: { x: number; y: number }) => splash.evaluate((canvas: HTMLCanvasElement, click) => {
     const ctx = canvas.getContext('2d')!;
     const w = canvas.width - 1, h = canvas.height - 1;
-    return [[w / 2, h / 2], [0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3]);
-  });
+    const x = click.x * canvas.width / canvas.clientWidth;
+    const y = click.y * canvas.height / canvas.clientHeight;
+    return [[x, y], [w / 2, h / 2], [0, 0], [w, 0], [0, h], [w, h]]
+      .map(([px, py]) => ctx.getImageData(px, py, 1, 1).data[3]);
+  }, point);
 
-  for (const [trigger, from, to] of [
-    [page.getByRole('button', { name: 'Abrir laboratorio' }), '', 'lab'],
-    [page.getByRole('link', { name: 'Inicio', exact: true }), 'lab', ''],
+  for (const [trigger, position, from, to] of [
+    [page.getByRole('button', { name: 'Abrir laboratorio' }), { x: 18, y: 22 }, '', 'lab'],
+    [page.getByRole('link', { name: 'Inicio', exact: true }), { x: 25, y: 18 }, 'lab', ''],
   ] as const) {
-    await trigger.click();
-    await page.clock.runFor(96);
+    const bounds = (await trigger.boundingBox())!;
+    const click = { x: bounds.x + position.x, y: bounds.y + position.y };
+    await trigger.click({ position });
+    await page.clock.runFor(32);
     await expect(page).toHaveURL(from + '?origen=curso');
     await expect(splash).toHaveAttribute('aria-hidden', 'true');
-    expect(await coverage()).toEqual([255, 0, 0, 0, 0]);
-    await page.clock.runFor(320);
+    expect(await coverage(click)).toEqual([255, 0, 0, 0, 0, 0]);
+    await page.clock.runFor(384);
     await expect(page).toHaveURL(to + '?origen=curso');
-    expect(await coverage()).toEqual([255, 255, 255, 255, 255]);
+    expect(await coverage(click)).toEqual([255, 255, 255, 255, 255, 255]);
     await page.clock.runFor(320);
     await expect(splash).toHaveCount(0);
     await expect(page.locator('main')).not.toHaveAttribute('inert');
   }
 });
 
-test('la navegación con teclado o movimiento reducido omite la pintura', async ({ page }) => {
+test.describe('mancha en pantalla táctil', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+
+  test('dos toques en el mismo punto generan contornos distintos', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('');
+    await pauseClock(page);
+    const outline = async () => {
+      await page.getByRole('button', { name: 'Abrir laboratorio' }).tap();
+      await page.clock.runFor(144);
+      return page.locator('.paint-splash').evaluate((canvas: HTMLCanvasElement) => {
+        // Compare only the silhouette, independently of the grain inside it.
+        const { width, height } = canvas;
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+        const depths = new Array(width).fill(0);
+        for (let i = 0; i < width * height; i++) {
+          if (data[4 * i + 3] === 255) depths[i % width]++;
+        }
+        return depths;
+      });
+    };
+    const first = await outline();
+    await page.clock.runFor(640);
+    await page.getByRole('link', { name: 'Inicio', exact: true }).press('Enter');
+    expect(await outline()).not.toEqual(first);
+  });
+});
+
+test('la navegación con teclado o movimiento reducido omite la mancha', async ({ page }) => {
   await page.goto('');
   await pauseClock(page);
   await page.getByRole('button', { name: 'Abrir laboratorio' }).press('Enter');
@@ -111,7 +144,7 @@ test('la navegación con teclado o movimiento reducido omite la pintura', async 
   await expect(page.locator('.paint-splash')).toHaveCount(0);
 });
 
-test('volver con el navegador durante la salpicadura cancela el cambio pendiente', async ({ page }) => {
+test('volver con el navegador durante la expansión de la mancha cancela el cambio pendiente', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('');
   await pauseClock(page);
