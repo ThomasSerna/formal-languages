@@ -53,7 +53,7 @@ function parse(value: unknown): Machine {
 }
 
 describe('parseMachineJson', () => {
-  it.each(machines)('conserva un archivo de tipo $kind al exportar e importar', (machine) => {
+  it.each(machines)('conserva un borrador de tipo $kind', (machine) => {
     expect(parse(machine)).toEqual(machine);
   });
 
@@ -65,7 +65,7 @@ describe('parseMachineJson', () => {
 
   it.each([null, [], 'autómata', { ...finite, states: 'q0' }, { ...finite, states: [{ ...state, x: '0' }] }])(
     'rechaza una estructura inválida', (value) => {
-      expect(() => parse(value)).toThrow('No se pudo importar');
+      expect(() => parse(value)).toThrow('No se pudo leer el modelo');
     },
   );
 
@@ -104,7 +104,7 @@ describe('parseMachineJson', () => {
     expect(() => parse({ ...tm, transitions: [{ ...tm.transitions[0], write: '' }] })).toThrow();
   });
 
-  it('conserva borradores exportados con errores semánticos editables', () => {
+  it('conserva borradores con errores semánticos editables', () => {
     const drafts = [
       { ...finite, states: [{ ...state, name: '' }], alphabet: ['1'] },
       { ...machines[2], initialStackSymbol: '', stackAlphabet: [] },
