@@ -12,14 +12,6 @@
 .input-alphabet { display: flex; align-items: center; gap: 6px; max-width: 42%; padding: 4px; overflow-x: auto; overscroll-behavior-inline: contain; }
 .input-alphabet > span { flex-shrink: 0; padding-right: 4px; color: var(--muted); font-size: 15px; }
 .input-alphabet button { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 6px 10px; border-radius: 10px; border-color: var(--border); background: var(--ground); font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-size: 16px; }
-.playback { display: flex; align-items: center; gap: 10px; }
-.playback-buttons { display: flex; align-items: center; gap: 4px; }
-.playback-buttons button { min-width: 44px; min-height: 44px; padding-inline: 10px; border-radius: 12px; white-space: nowrap; }
-.playback-buttons button:not(.primary) { border-color: transparent; background: transparent; }
-.playback-buttons button:not(.primary):disabled { opacity: .65; }
-.playback-buttons .play-control { min-width: 130px; }
-.speed-control { flex-direction: row; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 13px; font-weight: 400; }
-.speed-control select { width: 96px; min-height: 44px; padding-inline: 9px; border-color: var(--border); border-radius: 10px; font-size: 14px; }
 .simulator > .form-error { margin-top: 8px; padding: 7px 10px; }
 .run-overview { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 .run-status { display: inline-flex; align-items: center; gap: 7px; color: var(--activity-ink); font-size: 16px; font-weight: 650; }
@@ -88,7 +80,6 @@
 @media (max-width: 940px) {
   .simulator { padding: 10px 20px 2px; }
   .simulation-top { flex-direction: column; align-items: stretch; gap: 6px; }
-  .playback { justify-content: space-between; }
   .run-overview { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; }
   .execution-layout { grid-template-columns: minmax(0, 1fr) fit-content(32%); gap: 10px; }
   .simulator-pda .execution-layout { grid-template-columns: minmax(0, 1fr) 146px; }
@@ -100,9 +91,6 @@
   .simulator { padding: 8px 12px 2px; }
   .simulation-input { gap: 6px; }
   .simulation-input label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-  .playback { gap: 4px; }
-  .playback-buttons .play-control { min-width: 116px; }
-  .speed-control select { width: 82px; padding-inline: 5px; }
   .execution-layout { padding: 8px 10px; gap: 6px 8px; }
   .run-status { font-size: 14px; }
   .step-count { font-size: 12px; }
@@ -114,8 +102,7 @@
   .history li strong { width: 48px; }
 }
 @media (max-width: 375px) {
-  .playback-buttons .play-control { min-width: 54px; }
-  .play-control span, .input-alphabet > span { display: none; }
+  .input-alphabet > span { display: none; }
   .simulator-pda .execution-layout { grid-template-columns: minmax(0, 1fr) 124px; }
 }
 @media (prefers-reduced-motion: reduce) {

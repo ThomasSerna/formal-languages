@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LIMITS, type CfgMachine } from '../domain';
 import { buildDerivationSteps, deriveCfgString, formatProduction, validateCfg, validateCfgInput, type DerivationStrategy } from '../cfg';
 import CfgTree from './CfgTree';
+import PlaybackControls from './PlaybackControls';
 import './Simulator.css';
 
 interface Props {
@@ -110,25 +111,18 @@ export default function CfgSimulation({ machine, input, onInput, open }: Props) 
               <code>{step.formula}</code>
               <span className="step-count">Paso <strong>{step.step}</strong> de {end}</span>
             </div>
-            <label className="sr-only" htmlFor="execution-timeline">Recorrer pasos calculados</label>
-            <input type="range" id="execution-timeline" min={0} max={end} value={step.step} onChange={event => seek(Number(event.target.value))} />
-            <div className="cfg-transport">
-              <button disabled={!cursor} aria-label="Anterior" title="Anterior" onClick={() => seek(cursor - 1)}>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M15 5l-7 5 7 5V5Z" /></svg>
-              </button>
-              <button className="primary" disabled={cursor >= end} onClick={() => setPlaying(!playing)}>{playing ? 'Pausar' : 'Reproducir'}</button>
-              <button disabled={cursor >= end} aria-label="Paso siguiente" title="Paso siguiente" onClick={() => seek(cursor + 1)}>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4v12M5 5l7 5-7 5V5Z" /></svg>
-              </button>
-              <button disabled={!cursor && !playing} aria-label="Reiniciar" title="Reiniciar" onClick={() => seek(0)}>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6 6 0 1 1 0 4M4 3v5h5" /></svg>
-              </button>
-              <select aria-label="Velocidad" value={speed} onChange={event => setSpeed(Number(event.target.value))}>
-                <option value={1400}>Lenta</option>
-                <option value={800}>Normal</option>
-                <option value={300}>Rápida</option>
-              </select>
-            </div>
+            <PlaybackControls
+              playing={playing}
+              speed={speed}
+              onSpeed={setSpeed}
+              canRewind={cursor > 0}
+              canAdvance={cursor < end}
+              canReset={cursor > 0 || playing}
+              onPrevious={() => seek(cursor - 1)}
+              onNext={() => seek(cursor + 1)}
+              onTogglePlay={() => setPlaying(!playing)}
+              onReset={() => seek(0)}
+            />
             <div className="cfg-switch" role="group" aria-label="Orden de derivación">
               <button aria-pressed={strategy === 'leftmost'} onClick={() => { setStrategy('leftmost'); seek(0); }}>Izquierda</button>
               <button aria-pressed={strategy === 'rightmost'} onClick={() => { setStrategy('rightmost'); seek(0); }}>Derecha</button>

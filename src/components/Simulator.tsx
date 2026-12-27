@@ -3,14 +3,13 @@ import type { Machine } from '../domain';
 import { LIMITS } from '../domain';
 import type { Run } from '../engine';
 import { stateName } from '../format';
+import PlaybackControls, { type PlaybackProps } from './PlaybackControls';
 import './Simulator.css';
 
 export interface TraceItem { step: number; message: string; status: string }
-interface Props {
+interface Props extends PlaybackProps {
   machine: Machine; input: string; onInput: (input: string) => void;
-  run: Run | null; error: string | null; playing: boolean; speed: number;
-  onSpeed: (speed: number) => void; onNext: () => void; onPrevious: () => void;
-  onReset: () => void; onTogglePlay: () => void;
+  run: Run | null; error: string | null;
   trace: TraceItem[]; cursor: number; onSeek: (index: number) => void;
 }
 
@@ -46,12 +45,12 @@ export default function Simulator(props: Props) {
         <div className="input-alphabet" role="group" aria-label="Añadir símbolos"><span aria-hidden="true">Σ</span>{machine.alphabet.map(symbol => <button key={symbol} disabled={symbols.length >= LIMITS.input} onClick={() => props.onInput(input + symbol)} aria-label={`Añadir ${symbol}`} title={`Añadir ${symbol}`}>{symbol}</button>)}</div>
         <p className="sr-only" id="input-help">Entrada vacía: ε. Hasta {LIMITS.input} símbolos.</p>
       </div>
-      <div className="playback"><div className="playback-buttons">
-        <button disabled={!run || props.cursor === 0} onClick={props.onPrevious} aria-label="Anterior" title="Anterior"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 4v12M15 5l-7 5 7 5V5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-        <button className="primary play-control" disabled={!canAdvance && !props.playing} onClick={props.onTogglePlay} aria-label={props.playing ? 'Pausar' : 'Reproducir'}><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">{props.playing ? <path d="M7 4v12M13 4v12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /> : <path d="m6 4 10 6-10 6V4Z" fill="currentColor" strokeLinejoin="round" />}</svg><span>{props.playing ? 'Pausar' : 'Reproducir'}</span></button>
-        <button className="next-step" disabled={!canAdvance} onClick={props.onNext} aria-label="Paso siguiente" title="Paso siguiente"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15 4v12M5 5l7 5-7 5V5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-        <button onClick={props.onReset} aria-label="Reiniciar" title="Reiniciar"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 8a6 6 0 1 1 0 4M4 3v5h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-      </div><label className="speed-control"><span className="sr-only">Velocidad</span><select aria-label="Velocidad" value={props.speed} onChange={event => props.onSpeed(Number(event.target.value))}><option value={1400}>Lenta</option><option value={800}>Normal</option><option value={300}>Rápida</option></select></label></div>
+      <PlaybackControls
+        {...props}
+        canRewind={props.cursor > 0}
+        canAdvance={canAdvance}
+        canReset={props.trace.length > 1 || props.playing}
+      />
     </div>
     {error && <p className="form-error" id="input-error" role="alert">{error}</p>}
     <div className="execution-layout">
