@@ -26,7 +26,7 @@ Las pruebas de navegador locales usan Google Chrome instalado. En CI se instala 
 
 ## Cómo usarlo
 
-La portada permite elegir uno de los cinco modelos. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo o volver al inicio. **Referencias** reúne el material del curso y la bibliografía.
+La portada permite elegir uno de los cinco modelos. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo y el icono de la casa vuelve a la portada. **Referencias** reúne el material del curso y la bibliografía.
 
 En los cinco modelos, el icono de libro a la derecha de la barra inferior abre **Entender este modelo**. Puedes leer la explicación en una ventana flotante sin cerrar la herramienta que estés usando ni pausar la reproducción.
 

@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from 'react';
 import type { MachineKind } from '../domain';
 import { MODEL_SHORT } from '../format';
 
@@ -17,7 +18,7 @@ export default function LiquidGlassNavbar({
 }: {
   kind: MachineKind;
   onSelectModel: (kind: MachineKind) => void;
-  onGoHome: () => void;
+  onGoHome: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
     <div className="liquid-navbar-shell" role="banner">
@@ -28,11 +29,12 @@ export default function LiquidGlassNavbar({
         href={import.meta.env.BASE_URL}
         aria-label="Inicio"
         onClick={(event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
-          onGoHome();
+          onGoHome(event);
         }}
       >
-        <svg className="liquid-nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg className="liquid-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z"
             stroke="currentColor"
@@ -41,7 +43,6 @@ export default function LiquidGlassNavbar({
             strokeLinejoin="round"
           />
         </svg>
-        <span>Inicio</span>
       </a>
 
       <span className="liquid-nav-divider" aria-hidden="true" />

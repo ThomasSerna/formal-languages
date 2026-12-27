@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type MouseEventHandler } from 'react';
 import type { MachineKind } from '../domain';
 import { MODEL_NAMES, MODEL_SHORT } from '../format';
 import LandingDemo from './LandingDemo';
@@ -180,7 +180,10 @@ function Arrow() {
   );
 }
 
-export default function LandingHero({ onEnterLab }: { onEnterLab: (kind?: MachineKind) => void }) {
+export default function LandingHero({ onEnterLab, onSelectModel }: {
+  onEnterLab: MouseEventHandler<HTMLButtonElement>;
+  onSelectModel: (kind: MachineKind) => void;
+}) {
   const references = useRef<HTMLDialogElement>(null);
 
   return (
@@ -196,7 +199,7 @@ export default function LandingHero({ onEnterLab }: { onEnterLab: (kind?: Machin
           </svg>
           Referencias
         </button>
-        <button className="landing-enter" aria-label="Abrir laboratorio" onClick={() => onEnterLab()}>
+        <button className="landing-enter" aria-label="Abrir laboratorio" onClick={onEnterLab}>
           <span><span className="enter-verb">Abrir </span>laboratorio</span><Arrow />
         </button>
       </header>
@@ -213,7 +216,7 @@ export default function LandingHero({ onEnterLab }: { onEnterLab: (kind?: Machin
         <h2 id="models-title">Elige un modelo</h2>
         <div className="landing-models">
           {KINDS.map(item => (
-            <button key={item} className="landing-model-card" onClick={() => onEnterLab(item)}>
+            <button key={item} className="landing-model-card" onClick={() => onSelectModel(item)}>
               <span className="model-key">
                 <ModelIcon kind={item} />
                 <span className="card-title">{MODEL_SHORT[item]}</span>
