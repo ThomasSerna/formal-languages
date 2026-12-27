@@ -1,4 +1,9 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+async function pauseClock(page: Page) {
+  await page.clock.install({ time: new Date('2026-10-16T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-10-16T12:01:00Z'));
+}
 
 test('la portada da acceso directo a los cinco modelos y permite consultar referencias', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -63,6 +68,61 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await landing.getByRole('button', { name: 'Abrir laboratorio' }).click();
   await expect(page).toHaveURL('lab');
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
+});
+
+test('la pintura cubre la pantalla antes de cambiar de vista en ambos sentidos', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('?origen=curso');
+  await pauseClock(page);
+  const splash = page.locator('canvas.paint-splash');
+  const coverage = () => splash.evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!;
+    const w = canvas.width - 1, h = canvas.height - 1;
+    return [[w / 2, h / 2], [0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3]);
+  });
+
+  for (const [trigger, from, to] of [
+    [page.getByRole('button', { name: 'Abrir laboratorio' }), '', 'lab'],
+    [page.getByRole('link', { name: 'Inicio', exact: true }), 'lab', ''],
+  ] as const) {
+    await trigger.click();
+    await page.clock.runFor(96);
+    await expect(page).toHaveURL(from + '?origen=curso');
+    await expect(splash).toHaveAttribute('aria-hidden', 'true');
+    expect(await coverage()).toEqual([255, 0, 0, 0, 0]);
+    await page.clock.runFor(320);
+    await expect(page).toHaveURL(to + '?origen=curso');
+    expect(await coverage()).toEqual([255, 255, 255, 255, 255]);
+    await page.clock.runFor(320);
+    await expect(splash).toHaveCount(0);
+    await expect(page.locator('main')).not.toHaveAttribute('inert');
+  }
+});
+
+test('la navegación con teclado o movimiento reducido omite la pintura', async ({ page }) => {
+  await page.goto('');
+  await pauseClock(page);
+  await page.getByRole('button', { name: 'Abrir laboratorio' }).press('Enter');
+  await expect(page).toHaveURL('lab');
+  await expect(page.locator('.paint-splash')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
+  await expect(page).toHaveURL('./');
+  await expect(page.locator('.paint-splash')).toHaveCount(0);
+});
+
+test('volver con el navegador durante la salpicadura cancela el cambio pendiente', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('');
+  await pauseClock(page);
+  await page.locator('.landing-model-card').first().click();
+  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
+  await expect(page.locator('.paint-splash')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('.paint-splash')).toHaveCount(0);
+  await page.clock.runFor(800);
+  await page.goForward();
+  await expect(page).toHaveURL('lab');
 });
 
 test('el laboratorio admite recarga, navegación del navegador y enlaces anteriores', async ({ page }) => {

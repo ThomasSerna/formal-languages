@@ -247,7 +247,8 @@ Controles con texto explícito y jerarquía contenida.
 
 ### Navigation
 
-- La barra flotante reúne Inicio y los cinco modelos. AFD, AFN, Pila, Turing y GLC tienen una descripción adicional accesible para lectores de pantalla.
+- La barra flotante reúne el enlace «Inicio» y los cinco modelos. El enlace muestra solo el ícono de una casa y conserva su nombre accesible. AFD, AFN, Pila, Turing y GLC tienen una descripción adicional para lectores de pantalla.
+- Al pulsar «Abrir laboratorio» o la casa, una salpicadura verde salvia cubre la pantalla en 410 ms y descubre la nueva vista en 260 ms. Las tarjetas de modelo, la navegación con teclado y la preferencia de movimiento reducido permiten el acceso inmediato.
 - La selección usa `aria-current` y un fondo melocotón que se desplaza entre las cinco columnas en 200ms. La preferencia de movimiento reducido elimina la transición.
 - Archivo agrupa importación, exportación y creación; sus acciones tienen una altura mínima de (44px), cierre con Escape y recuperación del foco.
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { CfgMachine, Machine, MachineKind, State, TmMachine } from './domain';
 import { createRun, stepRun, validateInput, validateMachine } from './engine';
 import type { Run } from './engine';
@@ -18,6 +18,7 @@ import LanguageProof from './components/LanguageProof';
 import type { ProofActivity } from './components/LanguageProof';
 import LandingHero from './components/LandingHero';
 import LiquidGlassNavbar from './components/LiquidGlassNavbar';
+import PaintSplash from './components/PaintSplash';
 import { semanticKey } from './languages';
 
 const KINDS: MachineKind[] = ['dfa', 'nfa', 'pda', 'tm', 'cfg'];
@@ -77,6 +78,7 @@ function nextStatePosition(states: State[]): { x: number; y: number } {
 
 export default function App() {
   const [view, setView] = useState(viewFromLocation);
+  const [splashTarget, setSplashTarget] = useState<string | null>(null);
   const [machines, setMachines] = useState<Record<MachineKind, Machine>>(() => Object.fromEntries(KINDS.map(kind => [kind, loadDraft(kind) ?? structuredClone(EXAMPLES[kind])])) as Record<MachineKind, Machine>);
   const [kind, setKind] = useState<MachineKind>('dfa');
   const [inputs, setInputs] = useState({ ...EXAMPLE_INPUTS });
@@ -242,19 +244,25 @@ export default function App() {
 
   useEffect(() => {
     syncLocation();
-    window.addEventListener('popstate', syncLocation);
-    return () => window.removeEventListener('popstate', syncLocation);
+    const onPopState = () => {
+      setSplashTarget(null);
+      syncLocation();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, [syncLocation]);
 
-  function enterLab(nextKind?: MachineKind) {
-    if (nextKind) selectModel(nextKind);
-    window.history.pushState(null, '', LAB_PATH + window.location.search);
+  function navigate(path: string) {
+    window.history.pushState(null, '', path + window.location.search);
     syncLocation();
   }
 
-  function goHome() {
-    window.history.pushState(null, '', HOME_PATH + window.location.search);
-    syncLocation();
+  function navigateWithSplash(event: MouseEvent, path: string) {
+    if (event.detail === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      navigate(path);
+    } else {
+      setSplashTarget(path);
+    }
   }
 
   async function importFile(file?: File) {
@@ -270,12 +278,19 @@ export default function App() {
     if (importRef.current) importRef.current.value = '';
   }
 
+  const splash = splashTarget && (
+    <PaintSplash onCovered={() => navigate(splashTarget)} onFinish={() => setSplashTarget(null)} />
+  );
   if (view === 'landing') {
-    return (
-      <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
-        <LandingHero onEnterLab={enterLab} />
+    return <>
+      {splash}
+      <main inert={!!splash} className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
+        <LandingHero
+          onEnterLab={event => navigateWithSplash(event, LAB_PATH)}
+          onSelectModel={kind => { selectModel(kind); navigate(LAB_PATH); }}
+        />
       </main>
-    );
+    </>;
   }
 
   const activeStateIds = activePanel === 'proof' ? proofHighlight?.states ?? [] : run?.configurations.map(config => config.stateId) ?? [];
@@ -297,11 +312,12 @@ export default function App() {
   );
 
   return <>
-    <a className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); togglePanel('simulation', true); }}>Ir a la simulación</a>
-    <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
+    {splash}
+    <a inert={!!splash} className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); togglePanel('simulation', true); }}>Ir a la simulación</a>
+    <main inert={!!splash} className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
       <section ref={editorRef} className="editor-screen" aria-label="Laboratorio de autómatas">
         <section className={`workspace workspace-${kind}`} aria-label={kind === 'cfg' ? 'Editor de gramática libre de contexto' : 'Editor del autómata'}>
-          <LiquidGlassNavbar kind={kind} onSelectModel={selectModel} onGoHome={goHome} />
+          <LiquidGlassNavbar kind={kind} onSelectModel={selectModel} onGoHome={event => navigateWithSplash(event, HOME_PATH)} />
           {kind === 'cfg' ? (
             <CfgWorkspace
               machine={machine as CfgMachine}
