@@ -88,6 +88,41 @@ test('arrastrar una conexión simula la caída de una cuerda y al conectar se te
   await expect(tensionGroup).toHaveCount(0);
 });
 
+test('arrastrar entre los puntos del mismo estado permite guardar un autolazo', async ({ page }) => {
+  await page.goto('lab');
+  await page.locator('.model-nav button').nth(1).click();
+  const state = page.locator('.react-flow__node[data-id="q1"]');
+  await state.locator('[data-handleid="out"]').dragTo(state.locator('[data-handleid="in"]'));
+
+  await expect(page.getByRole('heading', { name: 'Nueva transición' })).toBeVisible();
+  await expect(page.getByLabel('Origen', { exact: true })).toHaveValue('q1');
+  await expect(page.getByLabel('Destino', { exact: true })).toHaveValue('q1');
+  await page.getByRole('button', { name: 'Crear transición', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Regla 0, de q1 a q1', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cerrar inspector' }).click();
+  await state.click();
+  await expect(page.getByRole('heading', { name: 'Estado q1', exact: true })).toBeVisible();
+});
+
+test('soltar la cuerda sobre el círculo de origen permite crear un autolazo con movimiento reducido', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('lab');
+  const state = page.locator('.react-flow__node[data-id="q1"]');
+  await state.hover();
+  const box = (await state.boundingBox())!;
+  await state.locator('[data-handleid="in"]').hover();
+  await page.mouse.down();
+  await page.mouse.move(box.x - 45, box.y - 35, { steps: 4 });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 8, { steps: 4 });
+  await page.mouse.up();
+
+  await expect(page.getByRole('heading', { name: 'Nueva transición' })).toBeVisible();
+  await expect(page.getByLabel('Origen', { exact: true })).toHaveValue('q1');
+  await expect(page.getByLabel('Destino', { exact: true })).toHaveValue('q1');
+  await expect(page.locator('.connection-rope-effect')).toHaveCount(0);
+});
+
 test('soltar una cuerda en el vacío aplica una caída breve y desaparece sin abrir el inspector', async ({ page }) => {
   await page.goto('lab');
   await pauseClock(page);
