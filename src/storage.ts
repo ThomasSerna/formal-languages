@@ -56,25 +56,17 @@ function role(value: unknown, ids: Set<string>, label: string): void {
   unique(values, label);
 }
 
-export function parseMachineJson(source: string): Machine {
-  if (source.length > MAX_MODEL_BYTES || new TextEncoder().encode(source).byteLength > MAX_MODEL_BYTES) {
-    invalid('el modelo supera el límite de 1 MB.');
-  }
+function exceedsDraftLimit(source: string) {
+  return source.length > MAX_MODEL_BYTES || new TextEncoder().encode(source).byteLength > MAX_MODEL_BYTES;
+}
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(source, (key: string, value: unknown) => {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
-        invalid('el borrador contiene una propiedad no permitida.');
-      }
-      return value;
-    });
-  } catch (error) {
-    if (error instanceof SyntaxError) invalid('el borrador no contiene JSON válido.');
-    if (error instanceof RangeError) invalid('la estructura JSON es demasiado profunda.');
-    throw error;
-  }
-
+function parseDraft(source: string): Machine {
+  const parsed: unknown = JSON.parse(source, (key: string, value: unknown) => {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      invalid('el borrador contiene una propiedad no permitida.');
+    }
+    return value;
+  });
   return validateStoredModel(parsed);
 }
 
@@ -172,38 +164,25 @@ export function validateStoredModel(parsed: unknown): Machine {
 
 export function saveDraft(machine: Machine): string | null {
   try {
-    localStorage.setItem(`${STORAGE_PREFIX}${machine.kind}`, JSON.stringify(machine));
+    const source = JSON.stringify(machine);
+    if (exceedsDraftLimit(source)) return 'El borrador supera el límite de 1 MiB. Se conserva la versión anterior.';
+    localStorage.setItem(`${STORAGE_PREFIX}${machine.kind}`, source);
     return null;
   } catch (error) {
     if (error instanceof Error && error.name === 'QuotaExceededError') {
-      return 'El almacenamiento del navegador está lleno. Exporta tu autómata para conservar los cambios.';
+      return 'El almacenamiento del navegador está lleno. El enlace permite conservar los cambios.';
     }
-    return 'El navegador no pudo guardar el borrador. Exporta tu autómata para conservar los cambios.';
+    return 'El navegador no pudo guardar el borrador. El enlace permite conservar los cambios.';
   }
 }
 
 export function loadDraft(kind: Machine['kind']): Machine | null {
   try {
     const source = localStorage.getItem(`${STORAGE_PREFIX}${kind}`);
-    if (!source) return null;
-    const machine = parseMachineJson(source);
+    if (!source || exceedsDraftLimit(source)) return null;
+    const machine = parseDraft(source);
     return machine.kind === kind ? machine : null;
   } catch {
     return null;
-  }
-}
-
-export function exportMachine(machine: Machine): void {
-  const blob = new Blob([JSON.stringify(machine, null, 2)], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${machine.name.trim().replace(/[^\p{L}\p{N}_-]+/gu, '-') || machine.kind}.json`;
-  try {
-    document.body.append(link);
-    link.click();
-  } finally {
-    link.remove();
-    URL.revokeObjectURL(url);
   }
 }

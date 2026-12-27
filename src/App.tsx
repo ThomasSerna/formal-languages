@@ -3,13 +3,16 @@ import { nextId, type CfgMachine, type Machine, type MachineKind, type State, ty
 import { createRun, stepRun, validateInput, validateMachine } from './engine';
 import type { Run } from './engine';
 import { createBlankMachine, EXAMPLES, EXAMPLE_INPUTS } from './examples';
-import { exportMachine, loadDraft, parseMachineJson, saveDraft } from './storage';
+import { loadDraft, saveDraft } from './storage';
+import { createModelLink, INVALID_LINK, isModelHash, readModelLink } from './share';
 import { MODEL_SHORT } from './format';
 import GraphEditor, { type SavedGraphViewport } from './components/GraphEditor';
 import type { PopupAnchor } from './components/AnchoredPopup';
 import TmTableEditor from './components/TmTableEditor';
 import TmViewSwitch, { type TmViewMode } from './components/TmViewSwitch';
 import CfgWorkspace from './components/CfgWorkspace';
+import ModelLinks, { LinkActions, type LinkAction } from './components/ModelLinks';
+import Sheet from './components/Sheet';
 import Inspector from './components/Inspector';
 import Simulator from './components/Simulator';
 import FormalDefinition from './components/FormalDefinition';
@@ -27,8 +30,16 @@ const LAB_PATH = `${HOME_PATH}lab`;
 
 function viewFromLocation() {
   const { pathname, hash } = window.location;
-  return pathname === LAB_PATH || pathname === `${LAB_PATH}/` || pathname === `${LAB_PATH}/index.html` || hash === '#lab'
+  return pathname === LAB_PATH || pathname === `${LAB_PATH}/` || pathname === `${LAB_PATH}/index.html` || hash === '#lab' || isModelHash(hash)
     ? 'lab' : 'landing';
+}
+
+function linkFromLocation() {
+  return isModelHash(window.location.hash) ? window.location.href : null;
+}
+
+function clearModelLink() {
+  window.history.replaceState(null, '', LAB_PATH + window.location.search);
 }
 
 type TapeChange = { index: number; before: string | undefined; after: string | undefined };
@@ -80,6 +91,10 @@ export default function App() {
   const [view, setView] = useState(viewFromLocation);
   const [splashTarget, setSplashTarget] = useState<{ path: string; x: number; y: number } | null>(null);
   const [machines, setMachines] = useState<Record<MachineKind, Machine>>(() => Object.fromEntries(KINDS.map(kind => [kind, loadDraft(kind) ?? structuredClone(EXAMPLES[kind])])) as Record<MachineKind, Machine>);
+  const [pendingLink, setPendingLink] = useState(linkFromLocation);
+  const [copy, setCopy] = useState<Machine | null>(null);
+  const [documentVersion, setDocumentVersion] = useState(0);
+  const [linkDialog, setLinkDialog] = useState<'share' | 'save' | null>(null);
   const [kind, setKind] = useState<MachineKind>('dfa');
   const [inputs, setInputs] = useState({ ...EXAMPLE_INPUTS });
   const [selectedStateId, setSelectedStateId] = useState<string | null>(null);
@@ -98,13 +113,13 @@ export default function App() {
   const [newConnection, setNewConnection] = useState<{ from: string; to?: string; read?: string } | null>(null);
   const [tmView, setTmView] = useState<TmViewMode>('graph');
   const tmViewportRef = useRef<SavedGraphViewport | null>(null);
-  const importRef = useRef<HTMLInputElement>(null);
   const fileMenuRef = useRef<HTMLDetailsElement>(null);
   const editorRef = useRef<HTMLElement>(null);
   const inspectorTrigger = useRef<HTMLElement | null>(null);
   const focusInspector = useRef(false);
   const inspectorSession = useRef(0);
-  const machine = machines[kind];
+  const shared = copy?.kind === kind;
+  const machine = shared ? copy : machines[kind];
   const isTmTable = kind === 'tm' && tmView === 'table';
   const input = inputs[kind];
   const issues = useMemo(() => validateMachine(machine), [machine]);
@@ -119,6 +134,10 @@ export default function App() {
 
   function changeMachine(next: Machine, layoutOnly = false) {
     if (!layoutOnly) reset();
+    if (shared) {
+      setCopy(next);
+      return null;
+    }
     setMachines(current => ({ ...current, [next.kind]: next }));
     const error = saveDraft(next);
     if (error) setNotice(error);
@@ -171,6 +190,7 @@ export default function App() {
     if (focusInput) requestAnimationFrame(() => document.getElementById('input-word')?.focus());
   }
   function selectModel(next: MachineKind) {
+    if (shared && next !== kind && view === 'lab') clearModelLink();
     reset(); closeInspector(); setKind(next); setConfirmReplace(null); setNotice('');
     if (next !== 'dfa' && next !== 'nfa' && activePanel === 'proof') setActivePanel(null);
     if (next === 'cfg' && kind !== 'cfg') setActivePanel(null);
@@ -230,27 +250,53 @@ export default function App() {
     (field ?? editorRef.current?.querySelector<HTMLElement>('.close-inspector'))?.focus({ preventScroll: true });
   }, [inspectorOpen, selectedStateId, selectedTransitionId, addingTransition]);
 
+  const showCopy = useCallback((next: Machine | null) => {
+    reset();
+    closeInspector();
+    setActivePanel(null);
+    setLinkDialog(null);
+    setConfirmReplace(null);
+    setNotice('');
+    setCopy(next);
+    setDocumentVersion(version => version + 1);
+    if (next) setKind(next.kind);
+    tmViewportRef.current = null;
+  }, [reset, closeInspector]);
+
   const syncLocation = useCallback(() => {
     const next = viewFromLocation();
+    const link = linkFromLocation();
+    setPendingLink(link);
     if (next === 'landing') {
       reset();
       closeInspector();
-    } else if (window.location.pathname !== LAB_PATH || window.location.hash === '#lab') {
+    } else if (!link && (window.location.pathname !== LAB_PATH || window.location.hash === '#lab')) {
       // Normalize old bookmarks and the directory URL served by GitHub Pages.
-      window.history.replaceState(null, '', LAB_PATH + window.location.search);
+      clearModelLink();
     }
     setView(next);
   }, [reset, closeInspector]);
 
+  useEffect(syncLocation, [syncLocation]);
+
+  const hasCopy = copy !== null;
   useEffect(() => {
-    syncLocation();
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent | HashChangeEvent) => {
+      // A fragment navigation may emit hashchange after popstate has already
+      // rejected the link and restored a different address.
+      if ('newURL' in event && event.newURL !== window.location.href) return;
       setSplashTarget(null);
+      if (hasCopy && !linkFromLocation() && viewFromLocation() === 'lab') showCopy(null);
+      if ('state' in event && KINDS.includes(event.state?.modelKind)) setKind(event.state.modelKind);
       syncLocation();
     };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, [syncLocation]);
+    window.addEventListener('hashchange', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onPopState);
+    };
+  }, [syncLocation, hasCopy, showCopy]);
 
   function navigate(path: string) {
     window.history.pushState(null, '', path + window.location.search);
@@ -267,17 +313,59 @@ export default function App() {
     }
   }
 
-  async function importFile(file?: File) {
-    if (!file) return;
-    try {
-      if (file.size > 1024 * 1024) throw new Error('El archivo supera el límite de 1 MB.');
-      const imported = parseMachineJson(await file.text());
-      if (imported.kind === 'tm') tmViewportRef.current = null;
-      // Preserve the current draft before replacing it with an imported document.
-      exportMachine(machines[imported.kind]);
-      const saveError = changeMachine(imported); selectModel(imported.kind); setNotice(saveError ?? 'Archivo importado. Se descargó una copia del borrador anterior.');
-    } catch (error) { setNotice(error instanceof Error ? error.message : 'No se pudo leer el archivo JSON.'); }
-    if (importRef.current) importRef.current.value = '';
+  useEffect(() => {
+    if (!pendingLink) return;
+    let active = true;
+    readModelLink(pendingLink).then(
+      model => {
+        if (!active || pendingLink !== window.location.href) return;
+        showCopy(model);
+        setPendingLink(null);
+      },
+      () => {
+        if (!active || pendingLink !== window.location.href) return;
+        clearModelLink();
+        setNotice(INVALID_LINK);
+        setPendingLink(null);
+      },
+    );
+    return () => { active = false; };
+  }, [pendingLink, showCopy]);
+
+  // Edits to a link live in the URL until the recipient explicitly saves a draft.
+  useEffect(() => {
+    if (!shared || pendingLink || view !== 'lab') return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const url = await createModelLink(machine);
+        if (active && url !== window.location.href) window.history.replaceState(null, '', url);
+      } catch {
+        if (active) setNotice('No se pudo actualizar el enlace con los últimos cambios.');
+      }
+    }, 150);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [machine, shared, pendingLink, view]);
+
+  function saveCopy() {
+    setLinkDialog(null);
+    const error = saveDraft(machine);
+    if (error) return setNotice(error);
+    setMachines(current => ({ ...current, [kind]: machine }));
+    setCopy(null);
+    clearModelLink();
+    setNotice('Borrador guardado.');
+  }
+
+  function handleLinkAction(action: LinkAction) {
+    if (action === 'close') {
+      showCopy(null);
+      clearModelLink();
+    } else if (action === 'save' && !loadDraft(kind)) {
+      saveCopy();
+    } else {
+      setLinkDialog(action);
+    }
   }
 
   const splash = splashTarget && (
@@ -317,18 +405,36 @@ export default function App() {
     {splash}
     <a inert={!!splash} className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); togglePanel('simulation', true); }}>Ir a la simulación</a>
     <main inert={!!splash} className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
-      <section ref={editorRef} className="editor-screen" aria-label="Laboratorio de autómatas">
+      <section ref={editorRef} className="editor-screen" aria-label="Laboratorio de autómatas" aria-busy={!!pendingLink}>
+        {linkDialog === 'share' && (
+          <ModelLinks machine={machine} onClose={() => setLinkDialog(null)} onLoad={(model, hash) => {
+            window.history.replaceState({ modelKind: kind }, '');
+            window.history.pushState(null, '', HOME_PATH + hash);
+            showCopy(model);
+          }} />
+        )}
+        {linkDialog === 'save' && (
+          <Sheet title="Guardar como borrador" onClose={() => setLinkDialog(null)}>
+            <p>Se reemplazará el borrador de {MODEL_SHORT[kind]} de este navegador.</p>
+            <div className="button-row">
+              <button type="button" onClick={() => setLinkDialog(null)}>Cancelar</button>
+              <button type="button" className="primary" onClick={saveCopy}>Reemplazar borrador</button>
+            </div>
+          </Sheet>
+        )}
         <section className={`workspace workspace-${kind}`} aria-label={kind === 'cfg' ? 'Editor de gramática libre de contexto' : 'Editor del autómata'}>
           <LiquidGlassNavbar kind={kind} onSelectModel={selectModel} onGoHome={event => navigateWithSplash(event, HOME_PATH)} />
           {kind === 'cfg' ? (
             <CfgWorkspace
+              key={documentVersion}
               machine={machine as CfgMachine}
               simulationOpen={activePanel === 'simulation'}
               simulationPanel={simulationPanel}
               input={input}
               onInput={value => { setInputs(current => ({ ...current, cfg: value })); }}
               onChangeMachine={next => changeMachine(next)}
-              onImportFile={importFile}
+              shared={shared}
+              onLinkAction={handleLinkAction}
               notice={notice}
               onNotice={setNotice}
             />
@@ -343,18 +449,15 @@ export default function App() {
                   <details ref={fileMenuRef} className="file-menu" onKeyDown={event => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }} onClickCapture={event => { if ((event.target as HTMLElement).closest('button')) { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
                     <summary>Archivo<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
                     <div className="file-menu-actions">
-                      <button onClick={() => importRef.current?.click()}>Importar</button>
-                      <button onClick={() => exportMachine(machine)}>Exportar JSON</button>
-                      <hr />
+                      <LinkActions shared={shared} onAction={handleLinkAction} />
                       <button onClick={() => setConfirmReplace('example')}>Cargar ejemplo</button>
                       <button onClick={() => setConfirmReplace('blank')}>Crear desde cero</button>
                     </div>
                   </details>
-                  <input ref={importRef} className="sr-only" type="file" accept=".json,application/json" aria-label="Importar autómata JSON" onChange={event => void importFile(event.target.files?.[0])} />
                 </div>
               </div>
               {notice && <div className="notice" role="status"><span>{notice}</span><button className="text-button" onClick={() => setNotice('')}>Cerrar aviso</button></div>}
-              {confirmReplace && <div className="replace-confirm" role="group" aria-label="Confirmar reemplazo"><p>Se reemplazará el borrador de {MODEL_SHORT[kind]}. Puedes exportarlo antes para conservarlo.</p><div className="button-row"><button onClick={() => exportMachine(machine)}>Exportar borrador</button><button className="primary" onClick={() => replaceMachine(confirmReplace)}>{confirmReplace === 'blank' ? 'Abrir lienzo vacío' : 'Restaurar ejemplo'}</button><button onClick={() => setConfirmReplace(null)}>Cancelar</button></div></div>}
+              {confirmReplace && <div className="replace-confirm" role="group" aria-label="Confirmar reemplazo"><p>Se reemplazará {shared ? 'la copia' : 'el borrador'} de {MODEL_SHORT[kind]}.</p><div className="button-row"><button onClick={() => setLinkDialog('share')}>Compartir enlace</button><button className="primary" onClick={() => replaceMachine(confirmReplace)}>{confirmReplace === 'blank' ? 'Abrir lienzo vacío' : 'Restaurar ejemplo'}</button><button onClick={() => setConfirmReplace(null)}>Cancelar</button></div></div>}
               {isTmTable ? (
                 <TmTableEditor
                   machine={machine as TmMachine}
@@ -372,6 +475,7 @@ export default function App() {
                 />
               ) : (
                 <GraphEditor
+                  key={documentVersion}
                   step={activePanel === 'proof' ? proofHighlight?.step ?? 0 : run?.step ?? 0}
                   machine={machine}
                   selectedStateId={selectedStateId}
@@ -429,7 +533,7 @@ export default function App() {
         </div>}
         <div id="proof-content" className="dock-content" role="region" aria-labelledby="proof-toggle" hidden={!hasProof || activePanel !== 'proof'}>
           {(['dfa', 'nfa'] as const).map(model => {
-            const finite = machines[model];
+            const finite = copy?.kind === model ? copy : machines[model];
             return (finite.kind === 'dfa' || finite.kind === 'nfa') && <div key={model} hidden={kind !== model}><LanguageProof machine={finite} visible={kind === model} active={activePanel === 'proof' && kind === model} onHighlight={setProofActivity} onTryWord={word => { reset(); setInputs(current => ({ ...current, [model]: word })); setActivePanel('simulation'); requestAnimationFrame(() => document.getElementById('input-word')?.focus()); }} /></div>;
           })}
 

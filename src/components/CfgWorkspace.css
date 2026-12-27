@@ -10,8 +10,7 @@
   isolation: isolate;
 }
 
-.cfg-toolbar svg,
-.cfg-sheet header svg {
+.cfg-toolbar svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -20,11 +19,6 @@
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.cfg-sheet header svg {
-  width: 18px;
-  height: 18px;
 }
 
 .cfg-notice {
@@ -553,41 +547,13 @@
   border-top: 1px solid var(--border);
 }
 
-/* Editing and past steps stay available without taking space from the canvas. */
-.cfg-sheet {
-  width: min(510px, 100% - 24px);
-  max-width: none;
-  max-height: min(88dvh, 750px);
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 18px 68px #1d342831;
-  overscroll-behavior: contain;
-}
-
-.cfg-sheet button, .cfg-test button { min-height: 44px; }
-.cfg-sheet::backdrop { background: #213b343d; }
-.cfg-sheet > div { padding: 12px 22px 22px; }
-.cfg-sheet header, .cfg-add-rule, .cfg-confirm, .cfg-bnf-row, .cfg-bnf-row > div {
+.cfg-test button { min-height: 44px; }
+.cfg-add-rule, .cfg-bnf-row, .cfg-bnf-row > div {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.cfg-sheet header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  justify-content: space-between;
-  margin: 0 -8px 12px 0;
-  padding-block: 4px;
-  background: var(--paper);
-}
-.cfg-sheet header button { width: 44px; }
-.cfg-sheet h2 { font: 500 24px/1.25 Georgia, serif; }
-.cfg-confirm { flex-wrap: wrap; justify-content: flex-end; margin-top: 20px; }
 .cfg-edit form label { margin-bottom: 6px; }
 .cfg-edit input { font-size: 16px; font-weight: 400; }
 .cfg-add-rule input, .cfg-edit .input-alphabet button { font-family: 'SFMono-Regular', Consolas, monospace; }
@@ -610,7 +576,7 @@
   cursor: pointer;
 }
 .cfg-problems { margin: 4px 0; padding-left: 18px; color: var(--inconclusive); font-size: 14px; }
-.cfg-sheet .cfg-tree-frame { height: min(40dvh, 255px); margin-bottom: 14px; border-radius: 12px; background: var(--ground); }
+.sheet .cfg-tree-frame { height: min(40dvh, 255px); margin-bottom: 14px; border-radius: 12px; background: var(--ground); }
 .cfg-step-list { min-width: 0; max-height: 31dvh; overflow-y: auto; }
 .cfg-step-list button {
   justify-content: space-between;
@@ -651,7 +617,7 @@
 .cfg-guided-tree code { overflow-wrap: anywhere; }
 .cfg-tree-compare-grid { display: grid; grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .cfg-tree-compare-grid figcaption { margin-bottom: 6px; }
-.cfg-test .cfg-tree-node-group, .cfg-sheet .cfg-tree-node-group { min-height: 0; }
+.cfg-test .cfg-tree-node-group, .sheet .cfg-tree-node-group { min-height: 0; }
 
 @media (hover: hover) and (pointer: fine) {
   button.cfg-tree-node-group.is-leaf:hover { background: var(--accent); color: var(--paper); border-color: var(--accent-hover); }
@@ -663,8 +629,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cfg-tree-world .cfg-tree-node-group,
-  .cfg-sheet[open] {
+  .cfg-tree-world .cfg-tree-node-group {
     animation: cfg-reveal 180ms var(--ease-out);
   }
   .cfg-rules--anchored {
@@ -811,10 +776,9 @@
     left: auto;
     max-width: calc(100vw - 16px);
   }
-  .cfg-sheet > div { padding: 8px 14px 16px; }
   .cfg-test { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
   .cfg-tree-compare-grid { grid-template-columns: minmax(0, 1fr); }
-  .cfg-test .cfg-tree-frame, .cfg-sheet .cfg-tree-frame { --node: 44px; }
+  .cfg-test .cfg-tree-frame, .sheet .cfg-tree-frame { --node: 44px; }
   .cfg-notice { top: 54px; left: 8px; right: 8px; padding: 10px 12px; }
 }
 

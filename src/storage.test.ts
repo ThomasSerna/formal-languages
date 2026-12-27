@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Machine } from './domain';
-import { loadDraft, parseMachineJson, saveDraft } from './storage';
+import { loadDraft, saveDraft, validateStoredModel as parse } from './storage';
 
 const state = { id: 'q0', name: 'q0', x: 120, y: 120 };
 const finite = {
@@ -48,11 +48,7 @@ const machines: Machine[] = [
   },
 ];
 
-function parse(value: unknown): Machine {
-  return parseMachineJson(JSON.stringify(value));
-}
-
-describe('parseMachineJson', () => {
+describe('estructura de modelos guardados', () => {
   it.each(machines)('conserva un borrador de tipo $kind', (machine) => {
     expect(parse(machine)).toEqual(machine);
   });
@@ -114,21 +110,7 @@ describe('parseMachineJson', () => {
     drafts.forEach((draft) => expect(parse(draft)).toEqual(draft));
   });
 
-  it('rechaza contenido no JSON y propiedades de prototipo', () => {
-    expect(() => parseMachineJson('esto no es JSON')).toThrow('JSON válido');
-    expect(() => parseMachineJson('{"__proto__":{"polluted":true}}')).toThrow('no permitida');
-    expect(() => parseMachineJson('{"nested":{"constructor":{}}}')).toThrow('no permitida');
-    expect(Object.prototype).not.toHaveProperty('polluted');
-  });
-
-  it('explica en español un JSON con anidamiento excesivo', () => {
-    const nested = '{"nested":'.repeat(20_000) + 'null' + '}'.repeat(20_000);
-    expect(() => parseMachineJson(nested)).toThrow('estructura JSON');
-  });
-
-  it('aplica los límites de bytes, estados y transiciones', () => {
-    expect(() => parseMachineJson(' '.repeat(1024 * 1024 + 1))).toThrow('1 MB');
-    expect(() => parse({ ...finite, name: '🦉'.repeat(270_000) })).toThrow('1 MB');
+  it('aplica los límites de estados y transiciones', () => {
     expect(() => parse({ ...finite, states: Array.from({ length: 51 }, (_, index) => ({ ...state, id: `q${index}` })) })).toThrow('50 estados');
     expect(() => parse({ ...finite, transitions: Array.from({ length: 301 }, (_, index) => ({ ...finite.transitions[0], id: `t${index}` })) })).toThrow('300 transiciones');
   });
@@ -149,11 +131,32 @@ describe('borradores locales', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('descarta borradores demasiado grandes o anidados y propiedades de prototipo', () => {
+    const valid = JSON.stringify(finite);
+    for (const source of [
+      valid + ' '.repeat(1024 * 1024),
+      JSON.stringify({ ...finite, name: '🦉'.repeat(270_000) }),
+      valid.slice(0, -1) + ',"__proto__":{"polluted":true}}',
+      valid.slice(0, -1) + ',"nested":{"constructor":{}}}',
+      valid.slice(0, -1) + ',"nested":' + '['.repeat(20_000) + 'null' + ']'.repeat(20_000) + '}',
+    ]) {
+      entries.set('formal-languages:v1:dfa', source);
+      expect(loadDraft('dfa')).toBeNull();
+    }
+    expect(Object.prototype).not.toHaveProperty('polluted');
+  });
+
   it('guarda y recupera un borrador con una clave por modelo', () => {
     expect(saveDraft(finite)).toBeNull();
     expect(entries.has('formal-languages:v1:dfa')).toBe(true);
     expect(loadDraft('dfa')).toEqual(finite);
     expect(loadDraft('pda')).toBeNull();
+  });
+
+  it('evita reemplazar el borrador por una copia que no se podría volver a abrir', () => {
+    saveDraft(finite);
+    expect(saveDraft({ ...finite, name: '🦉'.repeat(270_000) })).toContain('1 MiB');
+    expect(loadDraft('dfa')).toEqual(finite);
   });
 
   it('recupera el trabajo incompleto sin perder cambios al recargar', () => {
@@ -183,6 +186,6 @@ describe('borradores locales', () => {
     storage.getItem.mockImplementation(() => { throw new Error('Blocked'); });
     storage.setItem.mockImplementation(() => { throw new Error('Blocked'); });
     expect(loadDraft('dfa')).toBeNull();
-    expect(saveDraft(finite)).toContain('Exporta');
+    expect(saveDraft(finite)).toContain('enlace');
   });
 });

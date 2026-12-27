@@ -1,0 +1,31 @@
+.model-links label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.model-links label span {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--activity-wash);
+  color: var(--activity-ink);
+  font-size: 13px;
+  vertical-align: 1px;
+}
+.link-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.link-row input { min-height: 44px; font-size: 16px; }
+.link-row input[readonly] { background: var(--ground); color: var(--muted); }
+.link-row button { flex-shrink: 0; }
+.link-row svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.model-links [role=status] { color: var(--activity-ink); font-size: 14px; }
+.model-links [role=status]:not(:empty) { margin-top: 8px; }
+.model-links form { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+@media (max-width: 420px) {
+  .model-links > .link-row { flex-direction: column; }
+}

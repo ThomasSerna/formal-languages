@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LIMITS, nextId, type CfgMachine, type CfgProduction, type Machine } from '../domain';
 import {
@@ -7,7 +7,8 @@ import {
 } from '../cfg';
 import { CFG_PRESETS, createBlankMachine } from '../examples';
 import { symbolsFromField } from '../format';
-import { exportMachine } from '../storage';
+import { LinkActions, type LinkAction } from './ModelLinks';
+import Sheet from './Sheet';
 import CfgTree from './CfgTree';
 import CfgTreeCanvas from './CfgTreeCanvas';
 import CfgSimulation from './CfgSimulation';
@@ -18,38 +19,12 @@ interface CfgWorkspaceProps {
   input: string;
   onInput: (input: string) => void;
   onChangeMachine: (next: Machine) => string | null;
-  onImportFile: (file?: File) => Promise<void>;
+  shared: boolean;
+  onLinkAction: (action: LinkAction) => void;
   notice: string;
   onNotice: (message: string) => void;
   simulationOpen: boolean;
   simulationPanel: HTMLElement | null;
-}
-
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
-  return (
-    <dialog
-      ref={ref} className="cfg-sheet" aria-label={title}
-      onCancel={event => { event.preventDefault(); onClose(); }}
-      onClick={event => { if (event.currentTarget === event.target) onClose(); }}
-    >
-      <div>
-        <header>
-          <h2>{title}</h2>
-          <button type="button" className="text-button" aria-label="Cerrar" onClick={onClose}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" /></svg>
-          </button>
-        </header>
-        {children}
-      </div>
-    </dialog>
-  );
 }
 
 function GrammarEditor({ machine, initialRule, onEdit }: {
@@ -192,7 +167,7 @@ type PopoverMenu = 'examples' | 'file';
 type Confirmation = { message: string; action: string; proceed: () => void };
 
 export default function CfgWorkspace({
-  machine, input, onInput, onChangeMachine, onImportFile, notice, onNotice, simulationOpen, simulationPanel,
+  machine, input, onInput, onChangeMachine, shared, onLinkAction, notice, onNotice, simulationOpen, simulationPanel,
 }: CfgWorkspaceProps) {
   const [history, setHistory] = useState(() => [createInitialManualState(machine)]);
   const [selectedId, setSelectedId] = useState<string | null>(history[0].root.id);
@@ -202,7 +177,6 @@ export default function CfgWorkspace({
   const [initialRule, setInitialRule] = useState('');
   const [preview, setPreview] = useState(0);
   const [resetCount, setResetCount] = useState(0);
-  const file = useRef<HTMLInputElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const examplesMenuRef = useRef<HTMLDivElement>(null);
@@ -225,7 +199,6 @@ export default function CfgWorkspace({
     setResetCount(count => count + 1);
   };
 
-  // Imported documents can arrive from the application's shared file handler.
   if (!keepsTree(state, machine)) restart(machine);
 
   useEffect(() => {
@@ -261,7 +234,7 @@ export default function CfgWorkspace({
     const unchangedPreset = CFG_PRESETS.some(preset => JSON.stringify(preset.machine) === JSON.stringify(machine));
     if (step.step || !unchangedPreset) {
       setConfirmation({
-        message: 'Se reemplazará la gramática y se reiniciará el árbol. Puedes exportar tu borrador antes de continuar.',
+        message: 'Se reemplazará la gramática y se reiniciará el árbol.',
         action: 'Reemplazar', proceed,
       });
     } else {
@@ -465,9 +438,11 @@ export default function CfgWorkspace({
               </button>
               {openMenu === 'file' && (
                 <div className="cfg-popover-menu cfg-file-menu-actions" role="group" aria-label="Archivo">
-                  <button type="button" onClick={() => { setOpenMenu(null); file.current?.click(); }}>Importar</button>
-                  <button type="button" onClick={() => { exportMachine(machine); setOpenMenu(null); fileTriggerRef.current?.focus(); }}>Exportar JSON</button>
-                  <hr />
+                  <LinkActions shared={shared} onAction={action => {
+                    setOpenMenu(null);
+                    fileTriggerRef.current?.focus();
+                    onLinkAction(action);
+                  }} />
                   <button type="button" onClick={() => { setOpenMenu(null); replace(structuredClone(CFG_PRESETS[0].machine), CFG_PRESETS[0].sampleInput); }}>Cargar ejemplo</button>
                   <button type="button" onClick={() => { setOpenMenu(null); replace(createBlankMachine('cfg') as CfgMachine, ''); }}>Crear desde cero</button>
                 </div>
@@ -482,17 +457,6 @@ export default function CfgWorkspace({
           <GrammarEditor machine={machine} onEdit={edit} initialRule={initialRule} />
         </Sheet>
       )}
-      <input
-        hidden ref={file} type="file" accept=".json,application/json" aria-label="Importar gramática JSON"
-        onChange={event => {
-          const selectedFile = event.target.files?.[0];
-          event.target.value = '';
-          if (!selectedFile) return;
-          const proceed = () => { close(); void onImportFile(selectedFile); };
-          if (step.step) setConfirmation({ message: 'Al importar se puede perder tu derivación actual.', action: 'Importar', proceed });
-          else proceed();
-        }}
-      />
       {panel === 'history' && (
         <Sheet title="Historial" onClose={close}>
           <CfgTree tree={state.root} step={state.steps[preview]} label={`Árbol en el paso ${preview}`} />
@@ -510,8 +474,8 @@ export default function CfgWorkspace({
       {confirmation && (
         <Sheet title="Confirmar cambio" onClose={() => setConfirmation(null)}>
           <p>{confirmation.message}</p>
-          <div className="cfg-confirm">
-            {confirmation.action === 'Reemplazar' && <button type="button" onClick={() => exportMachine(machine)}>Exportar borrador</button>}
+          <div className="button-row">
+            {confirmation.action === 'Reemplazar' && <button type="button" onClick={() => onLinkAction('share')}>Compartir enlace</button>}
             <button type="button" onClick={() => setConfirmation(null)}>Cancelar</button>
             <button type="button" className="primary" onClick={() => { confirmation.proceed(); setConfirmation(null); }}>{confirmation.action}</button>
           </div>
