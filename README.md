@@ -16,7 +16,7 @@ npm run dev
 Abre la URL que muestra Vite, normalmente `http://127.0.0.1:5173/formal-languages/`.
 
 ```sh
-npm test            # Motor matemático y archivos guardados
+npm test           # Motor matemático, borradores y enlaces
 npm run build      # TypeScript y aplicación de producción en dist/
 npm run preview    # Revisar el resultado de producción
 npm run test:e2e   # Flujos reales en navegador
@@ -51,7 +51,7 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 
 ![El grafo del AFD y el historial después de leer el primer símbolo](docs/automatas.png)
 
-**Archivo** reúne las opciones para importar, exportar, cargar el ejemplo y crear un documento desde cero.
+**Archivo** permite compartir o cargar un enlace, recuperar el ejemplo y crear un documento desde cero.
 
 Los estados admiten Tab, Enter/Espacio y las flechas del teclado. El formulario permite crear también autolazos. En pila, inspecciona cada rama por separado: estado, pila y posición de entrada no se comparten entre ramas.
 
@@ -61,7 +61,17 @@ En Turing, el historial restaura la cinta y la posición del cabezal. El selecto
 
 El inspector aparece en una burbuja junto al estado, la regla o el control seleccionado, dentro del lienzo en todos los tamaños. La navegación y los controles usan transiciones breves; el foco responde inmediatamente. Abrir o cerrar por teclado es instantáneo. La selección usa terracota y la ejecución activa se destaca en verde salvia. Cada paso resalta los estados y las reglas utilizados y acompaña los cambios de entrada, pila y cinta; los datos se actualizan inmediatamente. En AFN y pila las reglas del paso se muestran a la vez. Las preferencias de movimiento reducido del sistema eliminan los efectos y conservan los indicadores estáticos, incluso al cambiar la preferencia con el laboratorio abierto.
 
-Los borradores se guardan por modelo en este navegador. **Exportar JSON** permite conservarlos o llevarlos a otro equipo. Importar valida el archivo antes de reemplazar el modelo y descarga una copia del borrador anterior. Los borradores con errores matemáticos se conservan; el simulador indica qué completar antes de ejecutarlos. No se guardan los historiales de ejecución ni las comprobaciones de lenguaje.
+## Compartir un autómata o una gramática
+
+1. En **Archivo → Compartir o cargar enlace**, selecciona **Copiar enlace**. Si el navegador bloquea el portapapeles, se puede copiar la dirección del campo superior.
+2. Al abrir la dirección en otro navegador se carga directamente una copia editable del modelo. También se puede pegar en **Cargar desde un enlace** y pulsar **Cargar**.
+3. Los cambios de la copia actualizan la dirección de esa pestaña. Para compartir la versión editada, copia el enlace nuevo. El enlace enviado antes sigue abriendo la versión original.
+
+El navegador conserva un borrador local por tipo de modelo. **Archivo → Guardar como borrador** guarda la copia en este equipo y pide confirmación si ya existe un borrador. **Cerrar copia del enlace** vuelve al modelo local. Los enlaces dañados o incompatibles se descartan sin sustituir el modelo abierto.
+
+El enlace incluye el nombre, los alfabetos, las reglas en su orden original, los identificadores, los roles y las posiciones exactas de los estados, además de los datos de pila, cinta o gramática que correspondan. La cadena de prueba, la ejecución, el árbol de derivación y las comprobaciones de lenguaje quedan fuera del enlace.
+
+El contenido se codifica en binario, se comprime con DEFLATE y se escribe en Base64URL después de `#m1`. El navegador lo reconstruye localmente. Cualquier persona con el enlace puede leer el modelo. La longitud depende de los datos, por lo que conviene conservar la dirección completa.
 
 ## Comprobar un lenguaje
 
@@ -80,7 +90,7 @@ Basado en *Automata and Computability*, de Dexter Kozen, y el material público 
 - **Pila:** `P = (Q, Σ, Γ, δ, s, ⊥, F)`. Cada regla retira un símbolo real del tope y lo reemplaza por una palabra cuyo extremo izquierdo queda arriba. Aceptación por estado final **y entrada consumida**. No se utiliza el criterio alternativo de pila vacía.
 - **Turing:** `M = (Q, Σ, Γ, ⊢, ␣, δ, s, t, r)`. Una cinta semiinfinita a la derecha; cabeza inicial en el marcador, movimientos L/R. Al leer el marcador se conserva y se mueve R. Las reglas omitidas son `δ(p,a)=(r,a,R)`. Los estados t/r son absorbentes y la interfaz se detiene al entrar en ellos.
 
-Cada símbolo es un punto de código Unicode. ε se representa internamente como lectura `''` o reemplazo `[]`; no es una letra del alfabeto. El formato JSON usa `schemaVersion: 1`, modelos `dfa`, `nfa`, `pda`, `tm`, `cfg` y campos estructurados; las etiquetas del grafo se derivan de esas reglas.
+Cada símbolo es un punto de código Unicode. ε se representa internamente como lectura `''` o reemplazo `[]` y queda fuera del alfabeto. Las etiquetas del grafo se derivan de las reglas.
 
 Fuentes: [Kozen, lecciones de autómatas finitos](https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec2-6.pdf), [Kozen, expresiones regulares y equivalencia](https://www.cs.cornell.edu/courses/cs6861/2024sp/Handouts/ACLec7-12.pdf), [pila, material del curso](https://asr.github.io/cursos/st0270-lenguajes-formales-y-compiladores/diapositivas/lenguajes-libres-de-contexto-y-automatas-a-pila.pdf), [Turing, notas de Cornell basadas en Kozen](https://www.cs.cornell.edu/courses/cs4820/2014sp/notes/kozen-computability-sp13.pdf). Para los árboles de derivación, consulta las lecciones 19 y 22 de [Automata and Computability](https://doi.org/10.1007/978-1-4612-1844-9).
 
@@ -92,7 +102,7 @@ Fuentes: [Kozen, lecciones de autómatas finitos](https://www.cs.cornell.edu/cou
 | Entrada de autómatas | 256 símbolos |
 | Gramáticas | 30 no terminales, 120 producciones, 16 símbolos por lado derecho |
 | Práctica de gramáticas | 120 pasos manuales, 48 símbolos en la cadena de prueba |
-| Archivo importado | 1 MiB |
+| Modelo del enlace, antes y después de comprimir | 1 MiB |
 | Constructor de lenguaje | Módulo de 2 a 10; palabra de 32 símbolos |
 | Expresión regular | 256 símbolos, 32 niveles de paréntesis |
 | Comparación de lenguajes | 10.000 parejas, 100.000 expansiones pareja–símbolo |
@@ -107,4 +117,4 @@ La base de Vite es `/formal-languages/`, correspondiente a este repositorio. El 
 
 En GitHub, selecciona **Settings → Pages → Build and deployment → Source: GitHub Actions**. Al subir la rama `main`, el flujo verifica pruebas, compilación y navegador, y publica `dist/`. Las pull requests solo verifican. También puedes ejecutar el flujo manualmente.
 
-La URL esperada, una vez publicado, es `https://thomasserna.github.io/formal-languages/`. Esta tarea prepara la publicación; no hace push ni activa Pages.
+La dirección base de los enlaces publicados es `https://thomasserna.github.io/formal-languages/`.
