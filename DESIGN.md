@@ -2,50 +2,55 @@
 name: Autómata
 description: Laboratorio para construir autómatas y árboles de derivación, probar cadenas y seguir cada paso.
 colors:
-  accent: "#aa482b"
-  accent-hover: "#84341d"
-  accent-wash: "#f9e6d9"
-  activity: "#326554"
-  activity-ink: "#1c5141"
-  activity-wash: "#deede1"
-  shell: "#213b34"
-  ink: "#213b34"
-  muted: "#59695f"
-  border: "#dfded2"
-  control-border: "#b1b8a9"
-  paper: "#fffdf7"
-  ground: "#f8f6ef"
-  accepted: "#167249"
+  accent: "#233afe"
+  accent-hover: "#1829bf"
+  accent-wash: "#eef0ff"
+  accent-border: "#acb5fb"
+  activity: "#233afe"
+  activity-ink: "#1829bf"
+  activity-wash: "#e4e8ff"
+  activity-hover: "#d4daff"
+  shell: "#131416"
+  ink: "#131416"
+  muted: "#565961"
+  border: "#dedfe3"
+  control-border: "#93969f"
+  paper: "#ffffff"
+  ground: "#f8f8f5"
+  canvas-dot: "#d4d5d9"
+  floating-surface: "#fffffff0"
+  floating-border: "#c9cbd2"
+  accepted: "#1829bf"
   rejected: "#b12c40"
-  inconclusive: "#8a5b18"
-  nav-surface: "#fffdf7ed"
-  nav-text: "#59695f"
-  nav-selected: "#84341d"
+  inconclusive: "#805310"
+  nav-surface: "#fffffff0"
+  nav-text: "#565961"
+  nav-selected: "#1829bf"
 typography:
   headline:
-    fontFamily: "'Source Sans 3', 'Segoe UI', system-ui, sans-serif"
+    fontFamily: "Inter, 'Segoe UI', system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
     lineHeight: 1.3
     letterSpacing: "0.01em"
   title:
-    fontFamily: "'Source Sans 3', 'Segoe UI', system-ui, sans-serif"
+    fontFamily: "Inter, 'Segoe UI', system-ui, sans-serif"
     fontSize: "20px"
     fontWeight: 650
     lineHeight: 1.25
     letterSpacing: "-0.02em"
   body:
-    fontFamily: "'Source Sans 3', 'Segoe UI', system-ui, sans-serif"
+    fontFamily: "Inter, 'Segoe UI', system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "'Source Sans 3', 'Segoe UI', system-ui, sans-serif"
+    fontFamily: "Inter, 'Segoe UI', system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 600
     lineHeight: 1.3
   notation:
-    fontFamily: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace"
+    fontFamily: "'IBM Plex Mono', Consolas, 'Liberation Mono', monospace"
     fontSize: "14px"
     fontWeight: 500
     lineHeight: 1.5
@@ -134,54 +139,30 @@ components:
 
 El estudiante construye un autómata o un árbol de derivación directamente en el lienzo. Las acciones de edición aparecen junto al objeto elegido. Para probar una cadena o consultar la definición, se abre una herramienta en la bandeja inferior y se conserva el trabajo en curso.
 
-La aplicación no distribuye imágenes raster: la geometría operativa del grafo y los iconos se construyen con SVG y HTML. Las capturas y propuestas locales son artefactos de revisión; la procedencia y las licencias de las fuentes locales están registradas en `public/fonts/README.md`.
+La portada usa una ilustración WebP en dos resoluciones. El grafo interactivo y los pictogramas se construyen con SVG y HTML. `public/fonts/README.md` documenta las fuentes y licencias.
 
 **Key Characteristics:**
 
-- Superficies marfil, bordes discretos y navegación flotante.
-- Terracota para la selección y verde salvia para la actividad del modelo.
-- Source Sans 3 en la interfaz, STIX Two Text en nombres matemáticos y monoespaciada en datos.
+- Superficies neutras, bordes discretos y navegación flotante.
+- Azul ultramar para las acciones, la selección y la actividad del modelo.
+- Inter en la interfaz, IBM Plex Mono en datos y STIX Two Text en cursiva matemática.
 - Burbujas contextuales junto a estados y reglas, dentro del lienzo en todos los tamaños.
 - Lienzo prioritario y herramientas en una bandeja inferior plegable, sin pie adicional.
 
 ## Colors
 
-La paleta combina fondos marfil, tinta verde oscura y acentos cálidos.
+La portada y el laboratorio comparten fondo neutro (`#f8f8f5`), papel blanco, tinta (`#131416`) y un único acento azul ultramar (`#233afe`).
 
-### Primary
-
-- El **terracota** destaca las acciones principales, el foco, los enlaces y la selección de estados, reglas y nodos. Se usa el tono claro en fondos seleccionados y el oscuro al pasar el puntero sobre la acción principal.
-
-### Secondary
-
-- El **verde salvia** identifica estados y reglas en uso, el símbolo actual, la cinta, la pila y los nodos expandidos del árbol. El texto verde oscuro mantiene el contraste sobre los fondos claros.
-
-### Tertiary
-
-- **Aceptación / rechazo / inconclusión:** verde, rojo y ocre para los resultados explícitos. El rojo también identifica errores de campo y eliminación.
-
-### Neutral
-
-- La navegación tiene un fondo marfil translúcido. El modelo actual lleva texto terracota oscuro sobre un fondo melocotón.
-- **Tinta / tinta secundaria:** texto principal y explicaciones o metadatos.
-- **Borde / borde de control:** separación tenue entre zonas y contorno más firme en campos y botones.
-- El papel claro distingue las herramientas y los campos del fondo marfil del lienzo.
-
-### Named Rules
-
-**The Separate Signals Rule.** Un estado seleccionado y activo conserva el borde terracota y el interior verde.
-
-**The Explicit Result Rule.** Aceptación, rechazo e inconclusión conservan una etiqueta textual; el color acompaña el resultado.
+- El azul identifica acciones principales, enlaces, foco y selección. La navegación flota sobre blanco translúcido y destaca el modelo actual con texto azul oscuro sobre azul claro.
+- El relleno azul claro señala la actividad del modelo. Un anillo exterior de 4px distingue los estados que están activos y seleccionados a la vez.
+- Cada resultado incluye texto. La aceptación usa azul oscuro, el rechazo usa rojo y los resultados inconclusos usan ocre. El rojo también identifica errores y acciones de eliminación.
+- La tinta secundaria distingue ayudas y metadatos. Los bordes son tenues entre zonas y más firmes en campos y botones.
 
 ## Typography
 
-**Display / Body Font:** Source Sans 3, con Segoe UI, system-ui y sans-serif como alternativas. La fuente variable se autoaloja con pesos (200–900).
-
-**Mathematical Font:** STIX Two Text en cursiva, autoalojada con pesos (400–700), para nombres de estados y símbolos de la definición. Georgia es la alternativa de los nodos; la definición añade Cambria Math.
-
-**Label/Mono Font:** SFMono-Regular, Consolas y Liberation Mono para reglas, fórmulas y datos; algunos conjuntos formales recurren directamente a Consolas.
-
-La portada usa Inter para la marca, los títulos y el texto. «Lenguajes formales» ocupa dos líneas de interlineado compacto. IBM Plex Mono distingue los números de figura y las entradas del índice. Las dos familias se sirven localmente desde Fontsource.
+- Inter variable (100–900) se usa para la marca, los títulos, los controles y el cuerpo de texto. El título «Lenguajes formales» ocupa dos líneas de interlineado compacto.
+- IBM Plex Mono (500) distingue cadenas, reglas, fórmulas y datos de ejecución. Las alternativas son Consolas y Liberation Mono.
+- STIX Two Text en cursiva (400–700) se reserva para los nombres de estados y los símbolos matemáticos. Georgia y Cambria Math sirven de respaldo.
 
 ### Hierarchy
 
@@ -192,13 +173,11 @@ La portada usa Inter para la marca, los títulos y el texto. «Lenguajes formale
 - **Notation:** reglas del grafo. La entrada usa (16px), los símbolos (17px), la cinta (18px) y el estado actual (19px).
 - **State:** cursiva matemática en nodos; los sufijos numéricos bajan a subíndices de (0.65em).
 
-Los archivos de fuente y su cobertura están registrados en `public/fonts/README.md`. Los operadores ausentes en las fuentes locales requieren los respaldos del sistema.
+La procedencia y cobertura de las fuentes se detallan en `public/fonts/README.md`. Los operadores ausentes en las fuentes locales requieren los respaldos del sistema.
 
 ## Layout
 
-La portada combina papel claro (`#f8f8f5`), tinta (`#131416`) y azul ultramar (`#233afe`). La primera pantalla equilibra el título y el acceso al laboratorio con una escultura de láminas. Las flechas cambian la figura y su pie sin cambiar el modelo de trabajo. Las esculturas son ilustraciones abstractas. En pantallas verticales, la figura pasa debajo del título.
-
-El índice de fondo azul reúne cinco filas que abren los modelos. En escritorio, al recorrerlas con el puntero o el teclado se muestra la figura correspondiente. El desplazamiento es nativo. Con movimiento reducido se omiten entradas, giros y revelados. «Referencias» conserva los materiales del curso y la bibliografía en un diálogo.
+La portada combina el título con una única figura abstracta azul que enlaza dos estados. Cinco botones con pictograma, abreviatura y nombre dan acceso directo a cada modelo. «Abrir laboratorio» ofrece el acceso general y «Referencias» abre los materiales del curso y la bibliografía en un diálogo.
 
 La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Compartir y cargar» se agrupan abajo a la derecha en todos los modelos; en gramáticas, el título permanece abajo a la izquierda y la cadena derivada flota arriba a la izquierda.
 
@@ -218,8 +197,8 @@ El lienzo y la bandeja permanecen planos. La navegación, los controles flotante
 
 ### Shadow Vocabulary
 
-- El menú Compartir y cargar usa `0 8px 26px #273a2d2b`.
-- La burbuja contextual usa `0 6px 28px #273a2d26`, con contorno tenue de 1px y radio de 12px.
+- El menú Compartir y cargar usa `0 8px 26px #1314162b`.
+- La burbuja contextual usa `0 6px 28px #13141626`, con contorno tenue de 1px y radio de 12px.
 
 **The Continuous Surface Rule.** El lienzo conserva todo su ancho; la elevación se reserva para los controles flotantes.
 
@@ -235,7 +214,7 @@ Los estados son círculos de (60px) con borde de (2px). La aceptación añade un
 
 Controles con texto explícito y jerarquía contenida.
 
-- Las acciones principales como «Reproducir» y «Comprobar» usan blanco sobre terracota; los controles flotantes del lienzo comparten pastillas marfil translúcidas.
+- Las acciones principales como «Reproducir» y «Comprobar» usan blanco sobre azul. Los controles flotantes del lienzo tienen fondo blanco translúcido.
 - **Neutral:** papel, tinta y borde de control; altura mínima general de (40px).
 - **Text:** fondo y borde transparentes para acciones auxiliares. El peligro se comunica mediante rojo y texto.
 - El foco visible general usa un contorno de 3px y una separación de 3px. Los controles inactivos cambian texto, fondo, borde y cursor.
@@ -243,23 +222,23 @@ Controles con texto explícito y jerarquía contenida.
 
 ### Inputs / Fields
 
-- Los campos miden al menos 42px y usan cursor y borde de foco terracota. Los errores tienen borde rojo, mensaje asociado y `aria-invalid`.
+- Los campos miden al menos 42px y usan cursor y borde de foco azules. Los errores tienen borde rojo, mensaje asociado y `aria-invalid`.
 - La cadena combina un campo monoespaciado, «Borrar último símbolo» y «Usar ε» dentro de un mismo contorno.
 - Los formularios ofrecen una alternativa a mover o conectar objetos directamente en el grafo.
 
 ### Navigation
 
 - La barra flotante reúne el enlace «Inicio» y los cinco modelos. El enlace muestra solo el ícono de una casa y conserva su nombre accesible. AFD, AFN, Pila, Turing y GLC tienen una descripción adicional para lectores de pantalla.
-- Al pulsar «Abrir laboratorio» o la casa, una mancha verde salvia se extiende desde el punto de contacto. El borde irregular varía en cada pulsación. La mancha cubre la pantalla en 410 ms y descubre la nueva vista en 260 ms. Las tarjetas de modelo, la navegación con teclado y la preferencia de movimiento reducido permiten el acceso inmediato.
-- La selección usa `aria-current` y un fondo melocotón que se desplaza entre las cinco columnas en 200ms. La preferencia de movimiento reducido elimina la transición.
+- Entre la portada y el laboratorio, una superficie neutra cubre la vista saliente y la nueva página sube desde el borde inferior. La navegación con teclado, la preferencia de movimiento reducido y los navegadores sin View Transitions permiten el cambio inmediato.
+- La selección usa `aria-current` y un fondo azul claro que se desplaza entre las cinco columnas en 200ms. La preferencia de movimiento reducido elimina la transición.
 - Compartir y cargar agrupa «Compartir o cargar enlace», «Cargar ejemplo» (o «Ejemplos» en gramáticas) y «Crear desde cero». En una copia compartida también permite guardarla como borrador o cerrarla. Las acciones tienen una altura mínima de 44px. Escape cierra el menú o la ventana y devuelve el foco al control de origen.
 
 ### Chips / symbols
 
 Unidades estables de notación.
 
-- Los estados de ejecución tienen fondo salvia claro, texto verde oscuro y borde verde.
-- El símbolo actual lleva borde verde y una línea inferior más gruesa. Los símbolos ya leídos pierden el borde y pasan a tinta secundaria.
+- Los estados de ejecución tienen fondo azul claro, texto azul oscuro y borde azul.
+- El símbolo actual lleva borde azul y una línea inferior más gruesa. Los símbolos ya leídos pierden el borde y pasan a tinta secundaria.
 - Las celdas de cinta conservan índices; el cabezal añade una etiqueta textual.
 - La pila muestra un bloque por símbolo, del tope al fondo, con una marca «Tope» además del borde de actividad. Sigue la rama y el paso inspeccionados; al cambiar de configuración vuelve al tope. Las pilas vacías y la ausencia de configuración tienen mensajes distintos.
 - Los bloques nuevos de la pila aparecen desde arriba durante (220ms); la marca del tope acompaña cada paso. La preferencia de movimiento reducido elimina ambas animaciones.
@@ -287,12 +266,12 @@ El diagrama es operativo y conserva representación textual equivalente.
 - La entrada admite escritura o botones de Σ de (44px). El borrado retira un punto de código Unicode completo y ε vacía la entrada; el teclado respeta el límite existente sin truncar el pegado manual.
 - Los cinco modelos comparten los controles de reproducción. «Anterior» y «Siguiente» flanquean el botón central de reproducción y pausa como controles compactos solo de icono que conservan su nombre accesible y descripción emergente.
 - «Historial» reúne las explicaciones de todos los pasos calculados en grupos de 50. El paso actual se resalta con `aria-current="step"`. Elegir otro paso pausa la reproducción y restaura la configuración. El resultado, la validación y el motivo de inconclusión permanecen visibles.
-- El botón compacto de «Historial» en los autómatas muestra solo el icono sin borde sobre la franja de ejecución, revela un fondo salvia suave al pasar el puntero y va después de la entrada o la cinta, antes del separador de estado o de ramas. Hasta 940px se sitúa a la derecha del resumen del paso.
+- El botón compacto de «Historial» en los autómatas muestra solo el icono sin borde sobre la franja de ejecución, revela un fondo azul claro al pasar el puntero y va después de la entrada o la cinta, antes del separador de estado o de ramas. Hasta 940px se sitúa a la derecha del resumen del paso.
 - «Historial», «Ver fundamento» y «Entender este modelo» abren ventanas sin bloquear el lienzo ni el reproductor. El encabezado permite arrastrarlas o moverlas con las flechas. El contenido se desplaza por separado. Esc devuelve el foco al botón de apertura.
 - El ajuste manual de vista dura (240ms); recentrar un estado activo es inmediato. El movimiento reducido interrumpe también un ajuste ya iniciado.
 - El inspector entra en (220ms), con escala (0.94 → 1.01 → 1), y sale en (140ms), con escala final (0.97), desde el borde orientado al objeto o botón que lo abre. El cierre retira la interacción y la exposición accesible inmediatamente; el teclado y el movimiento reducido evitan la animación.
 - Cambiar el objeto inspeccionado acompaña el contenido con una aparición de (160ms); escribir conserva los campos. Avisos y validación usan (160ms) y un desplazamiento de (3px).
-- Pulsar el fondo vacío, incluso al comenzar a arrastrar, produce una onda de puntos terracota de 3px en una cuadrícula de 8px durante 1800ms. Un único canvas transparente queda sobre la retícula y debajo de nodos, reglas y controles. Conserva hasta cuatro ondas en coordenadas de pantalla, sin interceptar eventos ni reaccionar a objetos o controles. La cuadrícula de puntos se rasteriza una vez y cada fotograma actualiza una máscara pequeña de opacidad. Solo se dibuja mientras hay ondas y la resolución se limita a 2×. El movimiento reducido omite y cancela las ondas.
+- Pulsar el fondo vacío, incluso al comenzar a arrastrar, produce una onda de puntos azules de 3px en una cuadrícula de 8px durante 1800ms. Un único canvas transparente queda sobre la retícula y debajo de nodos, reglas y controles. Conserva hasta cuatro ondas en coordenadas de pantalla, sin interceptar eventos ni reaccionar a objetos o controles. La cuadrícula de puntos se rasteriza una vez y cada fotograma actualiza una máscara pequeña de opacidad. Solo se dibuja mientras hay ondas y la resolución se limita a 2×. El movimiento reducido omite y cancela las ondas.
 - La reproducción mantiene intervalos de (1400ms), (800ms) o (300ms). El movimiento reducido conserva datos, etiquetas y estados, sin pulsos ni transiciones.
 
 ### Gramáticas libres de contexto
@@ -315,7 +294,7 @@ La comprobación es directa y el fundamento permanece bajo demanda.
 
 ### Do:
 
-- **Do** mantener terracota para edición y verde salvia para ejecución.
+- **Do** distinguir la actividad con relleno azul claro y la selección simultánea con un anillo.
 - **Do** conservar etiquetas, contornos y formas que explican cada estado además de su color.
 - **Do** permitir comparar grafo, entrada y configuración con posiciones estables.
 - **Do** mantener formularios, definición formal, foco visible y controles táctiles accesibles.
