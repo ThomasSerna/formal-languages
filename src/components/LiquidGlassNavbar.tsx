@@ -21,7 +21,7 @@ export default function LiquidGlassNavbar({
   onGoHome: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
-    <div className="liquid-navbar-shell" role="banner">
+    <div className="liquid-navbar-shell">
       <div className="nimbus-glass" aria-hidden="true" />
 
       <a
