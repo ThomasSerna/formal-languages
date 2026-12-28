@@ -25,7 +25,6 @@ export default function PlaybackControls({
     <div className="playback" role="group" aria-label="Controles de reproducción">
       <button type="button" className="step-control" disabled={!canRewind} onClick={onPrevious} aria-label="Anterior" title="Paso anterior">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zM18 5 8 12l10 7Z" /></svg>
-        <span>Anterior</span>
       </button>
       <button type="button" className="primary play-control" disabled={!canAdvance && !playing} onClick={onTogglePlay} aria-label={action} title={action}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -33,7 +32,6 @@ export default function PlaybackControls({
         </svg>
       </button>
       <button type="button" className="step-control" disabled={!canAdvance} onClick={onNext} aria-label="Paso siguiente" title="Paso siguiente">
-        <span>Siguiente</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM6 5l10 7-10 7Z" /></svg>
       </button>
       <button type="button" className="text-button" disabled={!canReset} onClick={onReset} aria-label="Reiniciar" title="Reiniciar">

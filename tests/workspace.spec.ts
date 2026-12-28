@@ -166,6 +166,8 @@ test('la burbuja cambia de lado en el borde y sigue el desplazamiento del lienzo
   await page.mouse.move(bounds.x + bounds.width - 90, bounds.y + bounds.height - 100, { steps: 10 });
   await page.mouse.up();
   const popup = page.getByRole('dialog', { name: 'Inspector del autómata' });
+  await expect(popup).toHaveCount(0);
+  await state.click();
   await expect(popup).toBeVisible();
   const bubble = (await popup.boundingBox())!;
   const node = (await state.boundingBox())!;
