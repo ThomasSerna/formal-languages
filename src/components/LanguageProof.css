@@ -20,11 +20,11 @@
 .language-proof form > .proof-actions { flex-direction: column; align-items: stretch; margin-top: 25px; }
 .language-proof .regex-editor + .proof-actions { margin-top: 0; }
 .proof-actions .primary { padding-inline: 20px; }
-.regex-editor input, .language-word input { font: 16px Consolas, monospace; }
+.regex-editor input, .language-word input { font: 16px var(--font-mono); }
 .regex-help { display: block; color: var(--muted); font-size: 14px; }
 .regex-help + .comparison-status { margin-top: 8px; }
 .proof-symbols { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; margin-top: 6px; padding: 4px; }
-.proof-symbols button { min-width: 44px; padding: 4px 10px; border-color: var(--border); background: var(--ground); font: 16px Consolas, monospace; }
+.proof-symbols button { min-width: 44px; padding: 4px 10px; border-color: var(--border); background: var(--ground); font: 16px var(--font-mono); }
 .comparison-status p { margin: 0; }
 .result-equivalent > strong { color: var(--accepted); }
 .result-different > strong, .result-invalid > strong { color: var(--rejected); }

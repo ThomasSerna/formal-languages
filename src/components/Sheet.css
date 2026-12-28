@@ -7,12 +7,12 @@
   border-radius: 18px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 18px 68px #1d342831;
+  box-shadow: 0 18px 68px #13141631;
   overscroll-behavior: contain;
 }
 
 .sheet button { min-height: 44px; }
-.sheet::backdrop { background: #213b343d; }
+.sheet::backdrop { background: #1314163d; }
 .sheet > div { padding: 12px 22px 22px; }
 .sheet header {
   display: flex;
@@ -35,7 +35,7 @@
   stroke-width: 1.7;
   stroke-linecap: round;
 }
-.sheet h2 { font: 500 24px/1.25 Georgia, serif; }
+.sheet h2 { font: 560 24px/1.25 var(--font-ui); letter-spacing: -.04em; }
 .sheet .button-row { justify-content: flex-end; margin-top: 20px; }
 
 @media (prefers-reduced-motion: no-preference) {

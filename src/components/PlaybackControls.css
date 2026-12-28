@@ -19,7 +19,7 @@
 .playback svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
 .playback .play-control { border-radius: 50%; }
 .playback .step-control:not(:disabled) {
-  border-color: #95b6a3;
+  border-color: var(--accent-border);
   background: var(--activity-wash);
   color: var(--activity-ink);
 }
@@ -33,7 +33,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .playback .step-control:hover:not(:disabled) { background: #cae1d0; border-color: var(--activity); }
+  .playback .step-control:hover:not(:disabled) { background: var(--activity-hover); border-color: var(--activity); }
 }
 
 @media (max-width: 360px) {
