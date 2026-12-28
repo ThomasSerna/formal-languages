@@ -18,7 +18,7 @@ button.floating-trigger:not(.floating-trigger--icon) {
   max-height: min(420px, var(--panel-space, 420px), 100dvh - 24px);
   border: 1px solid var(--control-border);
   border-radius: 16px;
-  box-shadow: 0 12px 36px -6px #213b3433, 0 3px 8px #213b340d;
+  box-shadow: 0 12px 36px -6px #13141633, 0 3px 8px #1314160d;
   color: var(--ink);
   background: var(--paper);
   font-size: 15px;

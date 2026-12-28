@@ -589,7 +589,7 @@ export default function GraphEditor({
         connectionRadius={28}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#d1d5c7" />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--canvas-dot)" />
         <CanvasRipples ripples={ripples} width={canvasSize.width} height={canvasSize.height} onExpire={expireRipples} />
         <ConnectionRopeEffects effects={ropeEffects} onExpire={expireRopeEffects} />
         <Controls position="top-right" showInteractive={false} showFitView={false}>

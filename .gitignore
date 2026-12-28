@@ -7,3 +7,6 @@ playwright-report/
 .impeccable/mocks/
 .impeccable/live/
 /AGENTS.md
+landing/.next/
+landing/out/
+landing/next-env.d.ts

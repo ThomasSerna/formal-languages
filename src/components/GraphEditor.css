@@ -31,7 +31,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: left;
-  font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -96,7 +96,7 @@
 }
 
 .automaton-state.is-selected.is-active {
-  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-border);
 }
 
 .automaton-state__pulse {
@@ -187,7 +187,7 @@
   min-width: 12px;
   min-height: 12px;
   border: 2px solid var(--paper);
-  background: #849688;
+  background: var(--control-border);
   cursor: crosshair;
 }
 
@@ -314,7 +314,7 @@
   padding: 2px;
   overflow: auto;
   border-radius: 6px;
-  background: #fffdf7f2;
+  background: var(--floating-surface);
   pointer-events: all;
   scrollbar-width: thin;
 }
@@ -331,7 +331,7 @@
   border-radius: 4px;
   color: var(--ink);
   background: transparent;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.5;
@@ -361,7 +361,7 @@
 }
 
 .automaton-transition__status {
-  font-family: 'Source Sans 3', 'Segoe UI', sans-serif;
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 700;
 }
@@ -416,7 +416,7 @@
 
 .graph-editor__empty > svg {
   margin-bottom: 10px;
-  color: #849688;
+  color: var(--control-border);
 }
 
 .graph-editor__empty > strong {
@@ -465,9 +465,9 @@
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .graph-editor .react-flow__controls {
-    margin: 54px 8px 8px;
+    margin: 60px 8px 8px;
   }
 }
 

@@ -192,7 +192,9 @@ test('el enlace de salto abre la bandeja y plegarla pausa la reproducción', asy
   await expect(page.getByLabel('Cadena de entrada', { exact: true })).toBeFocused();
   await page.getByLabel('Cadena de entrada', { exact: true }).fill('000000');
   await page.getByLabel('Velocidad', { exact: true }).selectOption('300');
-  await page.clock.install();
+  // Only runFor should advance playback, even if a click takes longer than one step.
+  await page.clock.install({ time: new Date('2026-10-16T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-10-16T00:01:00Z'));
   await page.getByRole('button', { name: 'Reproducir', exact: true }).click();
   await page.clock.runFor(300);
   await expect(page.locator('.step-count strong')).toHaveText('1');

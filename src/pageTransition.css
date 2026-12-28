@@ -1,0 +1,25 @@
+/* The two clips trace the edges of one sheet. Both snapshots stay in place. */
+::view-transition-group(root) { animation: none; }
+::view-transition-image-pair(root) { isolation: isolate; background: #d1d1d1; }
+::view-transition-old(root), ::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: .44s;
+  animation-timing-function: cubic-bezier(.72, 0, .28, 1);
+  animation-fill-mode: both;
+}
+::view-transition-old(root) { animation-name: cover-page; }
+::view-transition-new(root) { animation-name: reveal-page; animation-delay: .48s; }
+
+@keyframes cover-page {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(0 0 100%); }
+}
+
+@keyframes reveal-page {
+  from { clip-path: inset(100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

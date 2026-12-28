@@ -1,24 +1,21 @@
 # Fuentes locales
 
-Archivos originales, sin modificar, descargados el 16 de octubre de 2026.
+La aplicación sirve las tres familias localmente bajo la licencia SIL Open Font License 1.1.
 
-| Archivo | Familia para CSS | Estilo | Peso | Versión | Licencia |
-| --- | --- | --- | --- | --- | --- |
-| `source-sans-3-variable.woff2` | `Source Sans 3` | normal | 200–900 | 3.052 | `OFL-source-sans-3.md` |
-| `stix-two-text-italic-variable.ttf` | `STIX Two Text` | italic | 400–700 | 2.13 b171 | `OFL-stix-two-text.txt` |
+| Familia | Uso | Estilo y peso | Origen | Licencia |
+| --- | --- | --- | --- | --- |
+| Inter | Interfaz y títulos | Normal, 100–900 | `@fontsource-variable/inter/files/inter-latin-wght-normal.woff2` | `@fontsource-variable/inter/LICENSE` |
+| IBM Plex Mono | Cadenas, reglas y datos | Normal, 500 | `@fontsource/ibm-plex-mono/latin-500.css` | `@fontsource/ibm-plex-mono/LICENSE` |
+| STIX Two Text | Notación matemática | Cursiva, 400–700 | `stix-two-text-italic-variable.ttf` | [OFL-stix-two-text.txt](./OFL-stix-two-text.txt) |
 
-Todas se distribuyen bajo SIL Open Font License 1.1. Los nombres de familia de la tabla se asignan mediante `@font-face`; la familia interna de Source Sans es `SourceSans3VF`.
+Las variantes latinas de Inter e IBM Plex Mono se importan desde Fontsource en `src/styles.css`. Las versiones de los paquetes se registran en `package-lock.json`. Los símbolos que faltan en las fuentes locales, como `∅` y `→` en STIX Two Text, se muestran con las fuentes de respaldo del sistema.
 
-## Procedencia
+## STIX Two Text
 
-- [Source Sans 3 WOFF2, Adobe](https://raw.githubusercontent.com/adobe-fonts/source-sans/release/WOFF2/VF/SourceSans3VF-Upright.ttf.woff2) y [licencia original](https://raw.githubusercontent.com/adobe-fonts/source-sans/release/LICENSE.md).
-- [STIX Two Text cursiva, Google Fonts](https://raw.githubusercontent.com/google/fonts/main/ofl/stixtwotext/STIXTwoText-Italic%5Bwght%5D.ttf) y [licencia original](https://raw.githubusercontent.com/google/fonts/main/ofl/stixtwotext/OFL.txt). [Proyecto STIX](https://github.com/stipub/stixfonts).
+El [archivo original de Google Fonts](https://raw.githubusercontent.com/google/fonts/main/ofl/stixtwotext/STIXTwoText-Italic%5Bwght%5D.ttf) del [proyecto STIX](https://github.com/stipub/stixfonts), versión 2.13 b171, se descargó sin modificaciones el 16 de octubre de 2026. Se conserva junto con su [licencia original](https://raw.githubusercontent.com/google/fonts/main/ofl/stixtwotext/OFL.txt).
 
-Se verificaron encabezados binarios, tamaños y cobertura de caracteres en español, letras griegas `ε δ Σ Γ λ`, `q` y dígitos subíndice `₀₁₂₃₄₅₆₇₈₉`. Source Sans no incluye `∅`; STIX Two Text no incluye `∅` ni `→`. Esos operadores requieren una fuente de respaldo matemática del sistema.
-
-## SHA-256
+### SHA-256
 
 ```text
-5f16566f7a40d39b339ad26be151fa5a1ab1f0c2574c7a2e619765584a1acbd8  source-sans-3-variable.woff2
 88c0e2e316eaff56eddc9e51e4850317e2a1e490bbf758b2dec4793aedba9c74  stix-two-text-italic-variable.ttf
 ```
