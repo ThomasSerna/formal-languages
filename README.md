@@ -2,7 +2,7 @@
 
 Laboratorio visual de lenguajes formales en español. Permite construir autómatas, probar cadenas y seguir derivaciones paso a paso. Funciona en el navegador sin cuentas.
 
-![Portada de Autómata con la primera de cinco figuras y el acceso al laboratorio](docs/inicio.png)
+![Inicio de Autómata con accesos directos a AFD, AFN, Pila, Turing y GLC](docs/inicio.png)
 
 ## Ejecutar
 
@@ -26,7 +26,7 @@ Las pruebas de navegador locales usan Google Chrome instalado. En CI se instala 
 
 ## Cómo usarlo
 
-En la portada, las flechas recorren las cinco figuras. **Modelos** lleva al índice para abrir un modelo concreto. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo y el icono de la casa vuelve a la portada. **Referencias** reúne el material del curso y la bibliografía.
+En el inicio, cada botón abre el modelo correspondiente en el laboratorio. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo y el icono de la casa vuelve al inicio. **Referencias** reúne el material del curso y la bibliografía.
 
 En los cinco modelos, el icono de libro a la derecha de la barra inferior abre **Entender este modelo**. Puedes leer la explicación en una ventana flotante sin cerrar la herramienta que estés usando ni pausar la reproducción.
 
@@ -59,7 +59,7 @@ Los estados admiten Tab, Enter/Espacio y las flechas del teclado. El formulario 
 
 En Turing, el historial restaura la cinta y la posición del cabezal. El selector **Grafo | Tabla** alterna entre el diagrama de estados y la tabla de transición `δ(p, a)` sin interrumpir la ejecución.
 
-El inspector aparece en una burbuja junto al estado, la regla o el control seleccionado, dentro del lienzo en todos los tamaños. La navegación y los controles usan transiciones breves; el foco responde inmediatamente. Abrir o cerrar por teclado es instantáneo. La selección usa terracota y la ejecución activa se destaca en verde salvia. Cada paso resalta los estados y las reglas utilizados y acompaña los cambios de entrada, pila y cinta; los datos se actualizan inmediatamente. En AFN y pila las reglas del paso se muestran a la vez. Las preferencias de movimiento reducido del sistema eliminan los efectos y conservan los indicadores estáticos, incluso al cambiar la preferencia con el laboratorio abierto.
+El inspector aparece junto al estado, la regla o el control seleccionado, dentro del lienzo. La selección y la ejecución comparten el acento azul. Las etiquetas de actividad indican qué estados y reglas intervienen en cada paso. En AFN y pila las reglas del paso se muestran a la vez. Los datos y el foco se actualizan de inmediato. Las preferencias de movimiento reducido del sistema eliminan los efectos y conservan los indicadores estáticos, incluso al cambiar la preferencia con el laboratorio abierto.
 
 ## Compartir un autómata o una gramática
 
@@ -115,7 +115,7 @@ Un límite de cálculo produce **resultado inconcluso**, nunca rechazo ni equiva
 
 La base del sitio es `/formal-languages/`. Vite compila la aplicación React y TypeScript, genera `dist/lab/index.html` y registra los recursos en un manifiesto. Después, Next.js usa ese manifiesto para exportar la portada estática de `landing/` a `dist/index.html`. La misma aplicación React activa el HTML de la portada y conserva la sesión al cambiar de vista. Los enlaces compartidos y los marcadores antiguos con `#lab` abren el laboratorio directamente.
 
-La portada usa utilidades de Tailwind CSS sin reiniciar los estilos del laboratorio. Las figuras WebP tienen dos resoluciones. GSAP y ScrollTrigger se cargan bajo demanda cuando se admite movimiento. Para verificar la exportación estática se usan `npm run build` y `npm run preview`.
+La portada usa utilidades de Tailwind CSS sin reiniciar los estilos del laboratorio. La ilustración WebP tiene dos resoluciones. GSAP se carga bajo demanda para responder al movimiento del puntero en dispositivos de precisión. Al pasar del inicio al laboratorio y al volver, la nueva vista sube desde el borde inferior mediante View Transitions. El cambio es inmediato con teclado, con movimiento reducido o si el navegador carece de esa API. Para verificar la exportación estática se usan `npm run build` y `npm run preview`.
 
 En GitHub, selecciona **Settings → Pages → Build and deployment → Source: GitHub Actions**. Al subir la rama `main`, el flujo verifica pruebas, compilación y navegador, y publica `dist/`. Las pull requests solo verifican. También puedes ejecutar el flujo manualmente.
 
