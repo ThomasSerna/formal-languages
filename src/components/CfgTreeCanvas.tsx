@@ -7,6 +7,7 @@ import {
   ReactFlow,
   ViewportPortal,
   getViewportForBounds,
+  useStore,
   type AriaLabelConfig,
   type Edge,
   type Node,
@@ -78,6 +79,26 @@ function measureBottomClearanceForSpan(container: HTMLElement, spanLeft: number,
   return clearance;
 }
 
+function computeInitialViewport(container: HTMLElement | null, width: number, height: number): Viewport {
+  const insets = measureSafeInsets(container);
+  const usableHeight = Math.max(120, height - insets.top - insets.bottom);
+  const zoom = height < 420 ? 0.9 : 1;
+  const rootScreenY = insets.top + Math.max(46, Math.min(140, (usableHeight - 76) * 0.42));
+  return {
+    x: width / 2,
+    y: rootScreenY,
+    zoom,
+  };
+}
+
+function ViewportPortalReady({ onReady }: { onReady: () => void }) {
+  const ready = useStore(state => Boolean(state.domNode && state.panZoom));
+  useLayoutEffect(() => {
+    if (ready) onReady();
+  }, [ready, onReady]);
+  return null;
+}
+
 export default function CfgTreeCanvas({
   tree,
   step,
@@ -100,13 +121,19 @@ export default function CfgTreeCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLSpanElement>(null);
+  const initialViewportRef = useRef<Viewport | null>(null);
   const viewportRef = useRef<Viewport>({ x: 0, y: 0, zoom: 1 });
+  const resetKeyRef = useRef(resetKey);
+  resetKeyRef.current = resetKey;
   const previousCanvasRef = useRef<{ width: number; height: number; resetKey: string } | null>(null);
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const dragSuppressClickRef = useRef(false);
   const rippleSequence = useRef(0);
 
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 380 });
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  const [initialViewport, setInitialViewport] = useState<Viewport | null>(null);
+  const [portalReady, setPortalReady] = useState(false);
+  const markPortalReady = useCallback(() => setPortalReady(true), []);
   const [ripples, setRipples] = useState<CanvasRipple[]>([]);
   const expireRipples = useCallback(
     (ids: number[]) => setRipples(current => current.filter(ripple => !ids.includes(ripple.id))),
@@ -130,12 +157,25 @@ export default function CfgTreeCanvas({
     return () => preference.removeEventListener('change', stopViewportMotion);
   }, [instance]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    const measure = (width: number, height: number) => {
+      if (!width || !height) return;
+      setCanvasSize(prev => prev.width === width && prev.height === height ? prev : { width, height });
+      if (!initialViewportRef.current) {
+        const vp = computeInitialViewport(el, width, height);
+        initialViewportRef.current = vp;
+        viewportRef.current = vp;
+        previousCanvasRef.current = { width, height, resetKey: resetKeyRef.current };
+        setInitialViewport(vp);
+      }
+    };
+    const rect = el.getBoundingClientRect();
+    measure(rect.width, rect.height);
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      setCanvasSize(prev => prev.width === width && prev.height === height ? prev : { width, height });
+      measure(width, height);
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -210,51 +250,45 @@ export default function CfgTreeCanvas({
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
 
-  // Initial framing on mount/reset and viewport-center preservation on resize (e.g. drawer open/close).
-  useEffect(() => {
+  // Reframe synchronously on reset and preserve viewport center on resize (e.g. drawer open/close).
+  useLayoutEffect(() => {
     if (!instance || !canvasSize.width || !canvasSize.height) return;
-    let cancelled = false;
-    const frame = requestAnimationFrame(() => {
-      void (async () => {
-        const previous = previousCanvasRef.current;
-        previousCanvasRef.current = { ...canvasSize, resetKey };
-        const insets = measureSafeInsets(containerRef.current);
-        if (previous && previous.resetKey === resetKey) {
-          const vp = instance.getViewport();
-          let nextY = vp.y + (canvasSize.height - previous.height) / 2;
-          const currentLayout = layoutRef.current;
-          const prevTopScreen = currentLayout.minY * vp.zoom + vp.y;
-          const nextTopScreen = currentLayout.minY * vp.zoom + nextY;
-          if (prevTopScreen >= insets.top - 4 && nextTopScreen < insets.top + 4) {
-            const minSafeY = insets.top + 8 - currentLayout.minY * vp.zoom;
-            const maxSafeY = canvasSize.height - 20 - currentLayout.maxY * vp.zoom;
-            nextY = Math.min(minSafeY, Math.max(nextY, maxSafeY));
-          }
-          const nextViewport = {
-            ...vp,
-            x: vp.x + (canvasSize.width - previous.width) / 2,
-            y: nextY,
-          };
-          await instance.setViewport(nextViewport, { duration: 0 });
-          if (!cancelled) positionOverlaysRef.current(instance.getViewport());
-          return;
-        }
-        const usableHeight = Math.max(120, canvasSize.height - insets.top - insets.bottom);
-        const zoom = canvasSize.height < 420 ? 0.9 : 1;
-        const rootScreenY = insets.top + Math.max(46, Math.min(140, (usableHeight - 76) * 0.42));
-        const initialViewport: Viewport = {
-          x: canvasSize.width / 2,
-          y: rootScreenY,
-          zoom,
-        };
-        await instance.setViewport(initialViewport, { duration: 0 });
-        if (!cancelled) positionOverlaysRef.current(instance.getViewport());
-      })();
-    });
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-    };
+    const previous = previousCanvasRef.current;
+    if (
+      previous &&
+      previous.resetKey === resetKey &&
+      previous.width === canvasSize.width &&
+      previous.height === canvasSize.height
+    ) {
+      return;
+    }
+    previousCanvasRef.current = { ...canvasSize, resetKey };
+    const insets = measureSafeInsets(containerRef.current);
+    if (previous && previous.resetKey === resetKey) {
+      const vp = instance.getViewport();
+      let nextY = vp.y + (canvasSize.height - previous.height) / 2;
+      const currentLayout = layoutRef.current;
+      const prevTopScreen = currentLayout.minY * vp.zoom + vp.y;
+      const nextTopScreen = currentLayout.minY * vp.zoom + nextY;
+      if (prevTopScreen >= insets.top - 4 && nextTopScreen < insets.top + 4) {
+        const minSafeY = insets.top + 8 - currentLayout.minY * vp.zoom;
+        const maxSafeY = canvasSize.height - 20 - currentLayout.maxY * vp.zoom;
+        nextY = Math.min(minSafeY, Math.max(nextY, maxSafeY));
+      }
+      const nextViewport = {
+        ...vp,
+        x: vp.x + (canvasSize.width - previous.width) / 2,
+        y: nextY,
+      };
+      viewportRef.current = nextViewport;
+      void instance.setViewport(nextViewport, { duration: 0 });
+      positionOverlaysRef.current(nextViewport);
+      return;
+    }
+    const nextViewport = computeInitialViewport(containerRef.current, canvasSize.width, canvasSize.height);
+    viewportRef.current = nextViewport;
+    void instance.setViewport(nextViewport, { duration: 0 });
+    positionOverlaysRef.current(nextViewport);
   }, [instance, canvasSize, resetKey]);
 
   // Gently pan ONLY when the focused/selected target falls outside the visible safe frame; never change zoom.
@@ -300,6 +334,7 @@ export default function CfgTreeCanvas({
   }, [instance, resetKey, step.step, selectedId]);
 
   useLayoutEffect(() => {
+    if (!portalReady) return;
     positionOverlays();
     const observers: ResizeObserver[] = [];
     if (menuRef.current) {
@@ -313,7 +348,7 @@ export default function CfgTreeCanvas({
       observers.push(observer);
     }
     return () => observers.forEach(observer => observer.disconnect());
-  }, [positionOverlays, selectedId, step, children]);
+  }, [portalReady, positionOverlays, selectedId, step, children]);
 
   const fitAll = useCallback(() => {
     if (!instance || !canvasSize.width || !canvasSize.height) return;
@@ -383,116 +418,119 @@ export default function CfgTreeCanvas({
         }
       }}
     >
-      <ReactFlow
-        nodes={EMPTY_NODES}
-        edges={EMPTY_EDGES}
-        onInit={setInstance}
-        onMove={(_, viewport) => positionOverlays(viewport)}
-        onMoveEnd={(_, viewport) => positionOverlays(viewport)}
-        onPaneClick={() => onSelect(null)}
-        ariaLabelConfig={ariaLabels}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        elementsSelectable={false}
-        connectOnClick={false}
-        zoomOnDoubleClick={false}
-        deleteKeyCode={null}
-        multiSelectionKeyCode={null}
-        selectionKeyCode={null}
-        minZoom={MIN_ZOOM}
-        maxZoom={MAX_ZOOM}
-        defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-        proOptions={{ hideAttribution: true }}
-      >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--canvas-dot)" />
-        <CanvasRipples ripples={ripples} width={canvasSize.width} height={canvasSize.height} onExpire={expireRipples} />
-        <Controls position="top-right" showInteractive={false} showFitView={false}>
-          <ControlButton
-            onClick={fitAll}
-            title="Ajustar todo el árbol a la vista"
-            aria-label="Ajustar todo el árbol a la vista"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M6 2H2V6M10 2H14V6M2 10V14H6M14 10V14H10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </ControlButton>
-        </Controls>
-        <ViewportPortal>
-          <div className="cfg-tree-world">
-            <svg
-              className="cfg-tree-svg"
-              style={{ left: svgLeft, top: svgTop, width: svgWidth, height: svgHeight }}
-              viewBox={`${svgLeft} ${svgTop} ${svgWidth} ${svgHeight}`}
-              aria-hidden="true"
+      {initialViewport && (
+        <ReactFlow
+          nodes={EMPTY_NODES}
+          edges={EMPTY_EDGES}
+          onInit={setInstance}
+          onMove={(_, viewport) => positionOverlays(viewport)}
+          onMoveEnd={(_, viewport) => positionOverlays(viewport)}
+          onPaneClick={() => onSelect(null)}
+          ariaLabelConfig={ariaLabels}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          connectOnClick={false}
+          zoomOnDoubleClick={false}
+          deleteKeyCode={null}
+          multiSelectionKeyCode={null}
+          selectionKeyCode={null}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
+          defaultViewport={initialViewport}
+          proOptions={{ hideAttribution: true }}
+        >
+          <ViewportPortalReady onReady={markPortalReady} />
+          <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--canvas-dot)" />
+          <CanvasRipples ripples={ripples} width={canvasSize.width} height={canvasSize.height} onExpire={expireRipples} />
+          <Controls position="top-right" showInteractive={false} showFitView={false}>
+            <ControlButton
+              onClick={fitAll}
+              title="Ajustar todo el árbol a la vista"
+              aria-label="Ajustar todo el árbol a la vista"
             >
-              {layout.edges.map(({ parent, child }) => (
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path
-                  key={child.node.id}
-                  className={child.future ? 'is-future' : parent.node.id === step.expandedNodeId ? 'is-current' : ''}
-                  d={treeEdgePath(parent.wx, parent.wy, child.wx, child.wy, NODE_RADIUS)}
+                  d="M6 2H2V6M10 2H14V6M2 10V14H6M14 10V14H10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
-              ))}
-            </svg>
-            {layout.vertices.map(({ node, wx, wy, future, expanded }) => {
-              const leaf = !node.isTerminal && !expanded && !future;
-              const expandable = leaf;
-              const inspectable = !node.isTerminal && !future && Boolean(onInspect) && !expandable;
-              const current = node.id === step.expandedNodeId;
-              const common = {
-                className: `cfg-tree-node-group ${node.isTerminal ? 'is-terminal' : leaf ? 'is-leaf' : 'is-parent'}${future ? ' is-future' : ''}`,
-                style: { left: wx, top: wy },
-                'data-current': current || undefined,
-                'data-next': node.id === step.nextTargetNodeId || undefined,
-                'data-node-id': node.id,
-              };
-              return expandable || inspectable ? (
-                <button
-                  key={node.id}
-                  type="button"
-                  {...common}
-                  aria-label={expandable ? `Elegir regla para ${node.symbol}` : `Ver paso de ${node.symbol}`}
-                  aria-description={expandable ? `Posición ${step.sentential.findIndex(token => token.nodeId === node.id) + 1}` : undefined}
-                  aria-expanded={expandable ? node.id === selectedId : undefined}
-                  aria-controls={expandable && node.id === selectedId ? 'cfg-rules' : undefined}
-                  onClick={event => {
-                    if (event.detail !== 0 && dragSuppressClickRef.current) {
-                      dragSuppressClickRef.current = false;
-                      return;
-                    }
-                    if (expandable) {
-                      const opening = selectedId !== node.id;
-                      onSelect(opening ? node.id : null);
-                      if (opening && event.detail === 0) {
-                        requestAnimationFrame(() => menuRef.current?.querySelector('button')?.focus());
+              </svg>
+            </ControlButton>
+          </Controls>
+          <ViewportPortal>
+            <div className="cfg-tree-world">
+              <svg
+                className="cfg-tree-svg"
+                style={{ left: svgLeft, top: svgTop, width: svgWidth, height: svgHeight }}
+                viewBox={`${svgLeft} ${svgTop} ${svgWidth} ${svgHeight}`}
+                aria-hidden="true"
+              >
+                {layout.edges.map(({ parent, child }) => (
+                  <path
+                    key={child.node.id}
+                    className={child.future ? 'is-future' : parent.node.id === step.expandedNodeId ? 'is-current' : ''}
+                    d={treeEdgePath(parent.wx, parent.wy, child.wx, child.wy, NODE_RADIUS)}
+                  />
+                ))}
+              </svg>
+              {layout.vertices.map(({ node, wx, wy, future, expanded }) => {
+                const leaf = !node.isTerminal && !expanded && !future;
+                const expandable = leaf;
+                const inspectable = !node.isTerminal && !future && Boolean(onInspect) && !expandable;
+                const current = node.id === step.expandedNodeId;
+                const common = {
+                  className: `cfg-tree-node-group ${node.isTerminal ? 'is-terminal' : leaf ? 'is-leaf' : 'is-parent'}${future ? ' is-future' : ''}`,
+                  style: { left: wx, top: wy },
+                  'data-current': current || undefined,
+                  'data-next': node.id === step.nextTargetNodeId || undefined,
+                  'data-node-id': node.id,
+                };
+                return expandable || inspectable ? (
+                  <button
+                    key={node.id}
+                    type="button"
+                    {...common}
+                    aria-label={expandable ? `Elegir regla para ${node.symbol}` : `Ver paso de ${node.symbol}`}
+                    aria-description={expandable ? `Posición ${step.sentential.findIndex(token => token.nodeId === node.id) + 1}` : undefined}
+                    aria-expanded={expandable ? node.id === selectedId : undefined}
+                    aria-controls={expandable && node.id === selectedId ? 'cfg-rules' : undefined}
+                    onClick={event => {
+                      if (event.detail !== 0 && dragSuppressClickRef.current) {
+                        dragSuppressClickRef.current = false;
+                        return;
                       }
-                    } else {
-                      onInspect?.(node.id);
-                    }
-                  }}
-                >
-                  {node.symbol}
-                </button>
-              ) : (
-                <span key={node.id} {...common}>{node.symbol}</span>
-              );
-            })}
-          </div>
-        </ViewportPortal>
-      </ReactFlow>
+                      if (expandable) {
+                        const opening = selectedId !== node.id;
+                        onSelect(opening ? node.id : null);
+                        if (opening && event.detail === 0) {
+                          requestAnimationFrame(() => menuRef.current?.querySelector('button')?.focus());
+                        }
+                      } else {
+                        onInspect?.(node.id);
+                      }
+                    }}
+                  >
+                    {node.symbol}
+                  </button>
+                ) : (
+                  <span key={node.id} {...common}>{node.symbol}</span>
+                );
+              })}
+            </div>
+          </ViewportPortal>
+        </ReactFlow>
+      )}
 
-      {!selected && next && step.step <= 1 && (
+      {portalReady && !selected && next && step.step <= 1 && (
         <span ref={hintRef} className="cfg-next-hint">
           Selecciona {next.node.symbol} para ver sus reglas.
         </span>
       )}
-      {selected && children && (
+      {portalReady && selected && children && (
         <div
           ref={menuRef}
           id="cfg-rules"

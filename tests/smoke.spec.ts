@@ -61,8 +61,45 @@ test('los cuatro autómatas simulan, comprueban lenguaje y alternan la tabla de 
 test('GLC deriva cadenas en el árbol y prueba pertenencia', async ({ page }) => {
   const errors = trackPageErrors(page);
   await page.goto('lab');
+  await page.evaluate(() => {
+    const outOfPlace: Array<{ kind: 'node' | 'rules'; left: number; top: number }> = [];
+    let observedNode = false;
+    const inspect = () => {
+      const canvas = document.querySelector('.cfg-tree-canvas');
+      if (!canvas) return;
+      const bounds = canvas.getBoundingClientRect();
+      const node = canvas.querySelector('.cfg-tree-node-group');
+      if (node) {
+        observedNode = true;
+        const rect = node.getBoundingClientRect();
+        if (rect.left < bounds.left + 50 || rect.top < bounds.top + 50) {
+          outOfPlace.push({ kind: 'node', left: rect.left, top: rect.top });
+        }
+      }
+      const rules = canvas.querySelector('#cfg-rules');
+      if (rules) {
+        const rect = rules.getBoundingClientRect();
+        if (rect.left < bounds.left + 50) {
+          outOfPlace.push({ kind: 'rules', left: rect.left, top: rect.top });
+        }
+      }
+    };
+    const observer = new MutationObserver(inspect);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    (window as unknown as { __finishCfgFramingCheck?: () => { observedNode: boolean; outOfPlace: typeof outOfPlace } }).__finishCfgFramingCheck = () => {
+      inspect();
+      observer.disconnect();
+      return { observedNode, outOfPlace };
+    };
+  });
   await page.locator('.model-nav').getByRole('button', { name: /^GLC\b/ }).click();
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'cfg');
+  await expect(page.locator('#cfg-rules')).toBeVisible();
+  const framing = await page.evaluate(() =>
+    (window as unknown as { __finishCfgFramingCheck: () => { observedNode: boolean; outOfPlace: unknown[] } }).__finishCfgFramingCheck(),
+  );
+  expect(framing.observedNode).toBe(true);
+  expect(framing.outOfPlace).toEqual([]);
 
   await page.locator('#cfg-rules').getByRole('button', { name: 'S → aSb', exact: true }).click();
   await page.getByRole('button', { name: 'Elegir regla para S', exact: true }).click();
