@@ -19,10 +19,10 @@ Abre la URL que muestra Vite, normalmente `http://127.0.0.1:5173/formal-language
 npm test           # Motor matemático, borradores y enlaces
 npm run build      # TypeScript y aplicación de producción en dist/
 npm run preview    # Revisar el resultado de producción
-npm run test:e2e   # Flujos reales en navegador
+npm run test:e2e   # Comprobación básica en navegador antes del despliegue
 ```
 
-Las pruebas de navegador locales usan Google Chrome instalado. En CI se instala Chromium con `npx playwright install --with-deps chromium`; para usarlo localmente, elimina la opción `channel` del archivo de configuración de Playwright.
+Las pruebas de navegador usan Google Chrome instalado (`channel: 'chrome'`). Si prefieres usar Chromium administrado por Playwright, instala el binario con `npx playwright install chromium` y elimina la opción `channel` de `playwright.config.ts`.
 
 ## Cómo usarlo
 
