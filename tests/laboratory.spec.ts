@@ -3,9 +3,36 @@ import { MODEL_NAMES, MODEL_SHORT } from '../src/format';
 
 const models = ['dfa', 'nfa', 'pda', 'tm', 'cfg'] as const;
 
-async function pauseClock(page: Page) {
-  await page.clock.install({ time: new Date('2026-10-16T12:00:00Z') });
-  await page.clock.pauseAt(new Date('2026-10-16T12:01:00Z'));
+type RecordedWindow = Window & { transitions: { phases: string[]; finished: Promise<void> }[] };
+
+async function recordTransitions(page: Page) {
+  await page.addInitScript(() => {
+    const log: RecordedWindow['transitions'] = [];
+    (window as unknown as RecordedWindow).transitions = log;
+    if (!document.startViewTransition) return;
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (...args) => {
+      const transition = start(...args);
+      const phases: string[] = [];
+      log.push({ phases, finished: transition.finished });
+      // Record the real pseudo-elements while both layers exist, even on a slow browser.
+      transition.ready.then(() => {
+        for (const layer of ['old', 'new']) {
+          phases.push(getComputedStyle(document.documentElement, `::view-transition-${layer}(root)`).animationName);
+        }
+      }, () => { /* Navigating back can skip a transition before it is ready. */ });
+      return transition;
+    };
+  });
+}
+
+async function expectTransitions(page: Page, count: number) {
+  const phases = await page.evaluate(async () => {
+    const log = (window as unknown as RecordedWindow).transitions;
+    await log.at(-1)?.finished;
+    return typeof document.startViewTransition === 'function' ? log.map(entry => entry.phases) : null;
+  });
+  if (phases !== null) expect(phases).toEqual(Array(count).fill(['cover-page', 'raise-page']));
 }
 
 test('el HTML inicial contiene la portada y se activa sin errores de React', async ({ page }) => {
@@ -13,9 +40,11 @@ test('el HTML inicial contiene la portada y se activa sin errores de React', asy
   page.on('pageerror', error => errors.push(error.message));
   const response = await page.goto('');
   expect(await response!.text()).toContain('aria-label="Lenguajes formales"');
-  await page.getByRole('button', { name: 'Figura siguiente' }).click();
-  await expect(page.locator('.figure-caption')).toContainText(MODEL_NAMES.nfa);
-  await expect(page.locator('[data-sculpture] img')).toHaveJSProperty('complete', true);
+  const sculpture = page.locator('[data-sculpture] img');
+  await expect(sculpture).toHaveAttribute('alt', '');
+  await expect.poll(() => sculpture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Referencias' }).click();
+  await expect(page.getByRole('dialog', { name: 'Referencias del curso' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -30,7 +59,7 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(rows).toHaveCount(models.length);
   for (const [index, kind] of models.entries()) {
     const row = rows.nth(index);
-    await expect(row).toBeVisible();
+    await expect(row).toBeInViewport({ ratio: 1 });
     await expect(row).toHaveAccessibleName(new RegExp(MODEL_SHORT[kind], 'i'));
     await expect(row).toHaveAccessibleName(new RegExp(MODEL_NAMES[kind], 'i'));
   }
@@ -87,92 +116,62 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
 });
 
-test('la mancha nace en el clic y cubre la pantalla antes de cambiar de vista en ambos sentidos', async ({ page }) => {
+test('la portada y el laboratorio suben con una transición en ambos sentidos', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await recordTransitions(page);
   await page.goto('?origen=curso');
-  await pauseClock(page);
-  const splash = page.locator('canvas.paint-splash');
-  const coverage = (point: { x: number; y: number }) => splash.evaluate((canvas: HTMLCanvasElement, click) => {
-    const ctx = canvas.getContext('2d')!;
-    const w = canvas.width - 1, h = canvas.height - 1;
-    const x = click.x * canvas.width / canvas.clientWidth;
-    const y = click.y * canvas.height / canvas.clientHeight;
-    return [[x, y], [w / 2, h / 2], [0, 0], [w, 0], [0, h], [w, h]]
-      .map(([px, py]) => ctx.getImageData(px, py, 1, 1).data[3]);
-  }, point);
-
-  for (const [trigger, position, from, to] of [
-    [page.getByRole('button', { name: 'Abrir laboratorio' }), { x: 18, y: 22 }, '', 'lab'],
-    [page.getByRole('link', { name: 'Inicio', exact: true }), { x: 25, y: 18 }, 'lab', ''],
-  ] as const) {
-    const bounds = (await trigger.boundingBox())!;
-    const click = { x: bounds.x + position.x, y: bounds.y + position.y };
-    await trigger.click({ position });
-    await page.clock.runFor(32);
-    await expect(page).toHaveURL(from + '?origen=curso');
-    await expect(splash).toHaveAttribute('aria-hidden', 'true');
-    expect(await coverage(click)).toEqual([255, 0, 0, 0, 0, 0]);
-    await page.clock.runFor(384);
-    await expect(page).toHaveURL(to + '?origen=curso');
-    expect(await coverage(click)).toEqual([255, 255, 255, 255, 255, 255]);
-    await page.clock.runFor(320);
-    await expect(splash).toHaveCount(0);
-    await expect(page.locator('main')).not.toHaveAttribute('inert');
-  }
+  await page.getByRole('button', { name: 'Abrir laboratorio' }).click();
+  await expect(page).toHaveURL('lab?origen=curso');
+  await expectTransitions(page, 1);
+  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
+  await expect(page).toHaveURL('?origen=curso');
+  await expectTransitions(page, 2);
+  await expect(page.locator('.landing-screen')).toBeVisible();
 });
 
-test.describe('mancha en pantalla táctil', () => {
+test.describe('accesos directos en móvil', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
-  test('dos toques en el mismo punto generan contornos distintos', async ({ page }) => {
+  test('los cinco modelos caben en la primera pantalla y se abren con un toque', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await recordTransitions(page);
     await page.goto('');
-    await pauseClock(page);
-    const outline = async () => {
-      await page.getByRole('button', { name: 'Abrir laboratorio' }).tap();
-      await page.clock.runFor(144);
-      return page.locator('.paint-splash').evaluate((canvas: HTMLCanvasElement) => {
-        // Compare only the silhouette, independently of the grain inside it.
-        const { width, height } = canvas;
-        const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
-        const depths = new Array(width).fill(0);
-        for (let i = 0; i < width * height; i++) {
-          if (data[4 * i + 3] === 255) depths[i % width]++;
-        }
-        return depths;
-      });
-    };
-    const first = await outline();
-    await page.clock.runFor(640);
-    await page.getByRole('link', { name: 'Inicio', exact: true }).press('Enter');
-    expect(await outline()).not.toEqual(first);
+    const rows = page.locator('.model-row');
+    await expect(rows).toHaveCount(models.length);
+    for (const row of await rows.all()) await expect(row).toBeInViewport({ ratio: 1 });
+    await rows.filter({ hasText: MODEL_NAMES.nfa }).tap();
+    await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
+    await expectTransitions(page, 1);
   });
 });
 
-test('la navegación con teclado o movimiento reducido omite la mancha', async ({ page }) => {
+test('la navegación con teclado o movimiento reducido omite la transición', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await recordTransitions(page);
   await page.goto('');
-  await pauseClock(page);
   await page.getByRole('button', { name: 'Abrir laboratorio' }).press('Enter');
   await expect(page).toHaveURL('lab');
-  await expect(page.locator('.paint-splash')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('link', { name: 'Inicio', exact: true }).click();
   await expect(page).toHaveURL('./');
-  await expect(page.locator('.paint-splash')).toHaveCount(0);
+  await page.locator('.model-row').first().click();
+  await expect(page).toHaveURL('lab');
+  await expectTransitions(page, 0);
 });
 
-test('volver con el navegador durante la expansión de la mancha cancela el cambio pendiente', async ({ page }) => {
+test('volver con el navegador durante la transición no deja un cambio pendiente', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await recordTransitions(page);
   await page.goto('');
-  await pauseClock(page);
   await page.locator('.model-row').first().click();
-  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
-  await expect(page.locator('.paint-splash')).toBeVisible();
+  await expect(page).toHaveURL('lab');
   await page.goBack();
-  await expect(page.locator('.paint-splash')).toHaveCount(0);
-  await page.clock.runFor(800);
+  await page.evaluate(() => (window as unknown as RecordedWindow).transitions.at(-1)?.finished);
+  await expect(page).toHaveURL('./');
+  await expect(page.locator('.landing-screen')).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL('lab');
+  await expect(page.locator('.editor-screen')).toBeVisible();
 });
 
 test('el laboratorio admite recarga, navegación del navegador y enlaces anteriores', async ({ page }) => {
@@ -214,31 +213,17 @@ for (const width of [320, 390, 768, 1024]) {
   });
 }
 
-test('las figuras avanzan y retroceden de forma cíclica con ratón y teclado', async ({ page }) => {
-  await page.goto('');
-  const caption = page.locator('.figure-caption');
-  const previous = page.getByRole('button', { name: 'Figura anterior' });
-  const next = page.getByRole('button', { name: 'Figura siguiente' });
-  await expect(caption).toContainText(MODEL_NAMES.dfa);
-  await previous.click();
-  await expect(caption).toContainText(MODEL_NAMES.cfg);
-  for (const kind of models) {
-    await next.press('Enter');
-    await expect(caption).toContainText(MODEL_NAMES[kind]);
-    await expect(next).toBeFocused();
-  }
-  await expect(page).toHaveURL('./');
-});
-
-test('con movimiento reducido se llega al índice y se abre un modelo con teclado', async ({ page }) => {
+test('cada acceso abre su modelo por teclado y conserva la consulta de la URL', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('?origen=curso');
-  await page.getByRole('button', { name: 'Explorar modelos' }).press('Enter');
-  await expect(page.locator('#explorar .model-row').first()).toBeInViewport();
-  await expect(page).toHaveURL('?origen=curso');
-  await page.getByRole('button', { name: /Autómata de pila/i }).press('Enter');
-  await expect(page).toHaveURL('lab?origen=curso');
-  await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'pda');
+  for (const kind of models) {
+    const row = page.locator('.model-row').filter({ hasText: MODEL_NAMES[kind] });
+    await row.press('Enter');
+    await expect(page).toHaveURL('lab?origen=curso');
+    await expect(page.locator('.model-nav')).toHaveAttribute('data-model', kind);
+    await page.getByRole('link', { name: 'Inicio', exact: true }).press('Enter');
+    await expect(page).toHaveURL('?origen=curso');
+  }
 });
 
 test('el ejemplo AFD avanza, retrocede y acepta; la entrada inválida explica el error', async ({ page }) => {
