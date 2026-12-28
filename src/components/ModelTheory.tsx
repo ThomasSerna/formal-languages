@@ -32,7 +32,8 @@ export default function ModelTheory({ kind }: { kind: MachineKind }) {
   return (
     <FloatingPanel
       id="theory" title="Entender este modelo" closeLabel="Cerrar ayuda"
-      iconOnly icon="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"
+      iconOnly triggerClassName="dock-icon-only"
+      icon="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"
     >
       <div className="theory" key={kind}>
         <p><strong>{MODEL_NAMES[kind]}.</strong> {intro}</p>
