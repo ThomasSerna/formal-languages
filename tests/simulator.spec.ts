@@ -63,6 +63,15 @@ for (const [width, height] of [[1366, 768], [768, 900], [390, 667], [320, 667]])
       await expect(page.getByRole('slider')).toHaveCount(0);
       const history = page.getByRole('button', { name: 'Historial', exact: true });
       await expect(history).toBeInViewport();
+      await expect(history).toHaveText('');
+      await expect(history.locator('svg')).toBeVisible();
+      await expect(history).toHaveCSS('border-top-width', '0px');
+      await expect(history).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      if (width > 940) {
+        await history.hover();
+        await expect(history).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await page.mouse.move(0, 0);
+      }
       const button = (await history.boundingBox())!;
       const inputArea = (await page.locator('.execution-main').boundingBox())!;
       expect(button.height).toBeLessThan(44);
@@ -76,8 +85,8 @@ for (const [width, height] of [[1366, 768], [768, 900], [390, 667], [320, 667]])
       }
       await expect(page.locator('.step-control')).toHaveCount(2);
       for (const control of await page.locator('.step-control').all()) {
+        await expect(control).toHaveText('');
         await expect(control.locator('svg')).toBeVisible();
-        if (width > 320) await expect(control.locator('span')).toBeVisible();
         expect((await control.boundingBox())!.width).toBeGreaterThanOrEqual(44);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true);

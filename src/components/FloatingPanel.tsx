@@ -8,6 +8,7 @@ interface Props {
   closeLabel?: string;
   icon: string;
   iconOnly?: boolean;
+  triggerClassName?: string;
   children: ReactNode;
 }
 
@@ -19,7 +20,7 @@ function move(panel: HTMLElement, x: number, y: number) {
   panel.style.top = `${Math.max(margin, Math.min(y, clientHeight - panel.offsetHeight - margin))}px`;
 }
 
-export default function FloatingPanel({ id, title, label = title, closeLabel, icon, iconOnly, children }: Props) {
+export default function FloatingPanel({ id, title, label = title, closeLabel, icon, iconOnly, triggerClassName, children }: Props) {
   const generatedId = useId();
   const panelId = id ? `${id}-content` : generatedId;
   const [open, setOpen] = useState(false);
@@ -79,10 +80,15 @@ export default function FloatingPanel({ id, title, label = title, closeLabel, ic
     };
   }, [open]);
 
+  const triggerClass = [
+    iconOnly ? 'text-button floating-trigger floating-trigger--icon' : 'floating-trigger',
+    triggerClassName,
+  ].filter(Boolean).join(' ');
+
   return <>
     <button
       type="button" id={id && `${id}-toggle`} ref={trigger}
-      className={iconOnly ? 'text-button dock-icon-only' : 'floating-trigger'}
+      className={triggerClass}
       aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined}
       onClick={() => setOpen(!open)}

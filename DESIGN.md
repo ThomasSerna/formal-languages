@@ -200,7 +200,7 @@ La portada combina papel claro (`#f8f8f5`), tinta (`#131416`) y azul ultramar (`
 
 El índice de fondo azul reúne cinco filas que abren los modelos. En escritorio, al recorrerlas con el puntero o el teclado se muestra la figura correspondiente. El desplazamiento es nativo. Con movimiento reducido se omiten entradas, giros y revelados. «Referencias» conserva los materiales del curso y la bibliografía en un diálogo.
 
-La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Archivo» se agrupan abajo a la derecha en todos los modelos; en gramáticas, la cadena derivada acompaña al título abajo a la izquierda.
+La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Compartir y cargar» se agrupan abajo a la derecha en todos los modelos; en gramáticas, el título permanece abajo a la izquierda y la cadena derivada flota arriba a la izquierda.
 
 El lienzo flexible ocupa el espacio restante sin una columna lateral. Las propiedades flotan en burbujas no modales de (280px) para estados y (320px) para transiciones y configuración, limitadas al ancho del lienzo menos (24px). Se separan (12px) del objeto y de los bordes, cambian de lado cuando falta espacio y se reposicionan al desplazar, ampliar o mover objetos. En pantallas estrechas pueden situarse arriba o abajo del objeto; su cuerpo se desplaza si falta altura.
 
@@ -218,7 +218,7 @@ El lienzo y la bandeja permanecen planos. La navegación, los controles flotante
 
 ### Shadow Vocabulary
 
-- El menú Archivo usa `0 8px 26px #273a2d2b`.
+- El menú Compartir y cargar usa `0 8px 26px #273a2d2b`.
 - La burbuja contextual usa `0 6px 28px #273a2d26`, con contorno tenue de 1px y radio de 12px.
 
 **The Continuous Surface Rule.** El lienzo conserva todo su ancho; la elevación se reserva para los controles flotantes.
@@ -252,7 +252,7 @@ Controles con texto explícito y jerarquía contenida.
 - La barra flotante reúne el enlace «Inicio» y los cinco modelos. El enlace muestra solo el ícono de una casa y conserva su nombre accesible. AFD, AFN, Pila, Turing y GLC tienen una descripción adicional para lectores de pantalla.
 - Al pulsar «Abrir laboratorio» o la casa, una mancha verde salvia se extiende desde el punto de contacto. El borde irregular varía en cada pulsación. La mancha cubre la pantalla en 410 ms y descubre la nueva vista en 260 ms. Las tarjetas de modelo, la navegación con teclado y la preferencia de movimiento reducido permiten el acceso inmediato.
 - La selección usa `aria-current` y un fondo melocotón que se desplaza entre las cinco columnas en 200ms. La preferencia de movimiento reducido elimina la transición.
-- Archivo agrupa «Compartir o cargar enlace», «Cargar ejemplo» y «Crear desde cero». En una copia compartida también permite guardarla como borrador o cerrarla. Las acciones tienen una altura mínima de 44px. Escape cierra el menú o la ventana y devuelve el foco al control de origen.
+- Compartir y cargar agrupa «Compartir o cargar enlace», «Cargar ejemplo» (o «Ejemplos» en gramáticas) y «Crear desde cero». En una copia compartida también permite guardarla como borrador o cerrarla. Las acciones tienen una altura mínima de 44px. Escape cierra el menú o la ventana y devuelve el foco al control de origen.
 
 ### Chips / symbols
 
@@ -285,9 +285,9 @@ El diagrama es operativo y conserva representación textual equivalente.
 - Cada paso produce un pulso de llegada y un trazo sobre las reglas utilizadas durante (220ms). Todas las reglas no deterministas aplicadas se resaltan simultáneamente.
 - El mensaje de paso usa una región `aria-live="polite"`. Los pulsos decorativos están ocultos al árbol accesible y no reciben eventos.
 - La entrada admite escritura o botones de Σ de (44px). El borrado retira un punto de código Unicode completo y ε vacía la entrada; el teclado respeta el límite existente sin truncar el pegado manual.
-- Los cinco modelos comparten los controles de reproducción. «Anterior» y «Siguiente» flanquean el botón central de reproducción y pausa. Los iconos conservan el nombre accesible al ocultarse las etiquetas en espacios estrechos.
+- Los cinco modelos comparten los controles de reproducción. «Anterior» y «Siguiente» flanquean el botón central de reproducción y pausa como controles compactos solo de icono que conservan su nombre accesible y descripción emergente.
 - «Historial» reúne las explicaciones de todos los pasos calculados en grupos de 50. El paso actual se resalta con `aria-current="step"`. Elegir otro paso pausa la reproducción y restaura la configuración. El resultado, la validación y el motivo de inconclusión permanecen visibles.
-- El botón compacto de «Historial» comparte el fondo de la franja de ejecución y va después de la entrada o la cinta, antes del separador de estado o de ramas. Hasta 940px se sitúa a la derecha del resumen del paso.
+- El botón compacto de «Historial» en los autómatas muestra solo el icono sin borde sobre la franja de ejecución, revela un fondo salvia suave al pasar el puntero y va después de la entrada o la cinta, antes del separador de estado o de ramas. Hasta 940px se sitúa a la derecha del resumen del paso.
 - «Historial», «Ver fundamento» y «Entender este modelo» abren ventanas sin bloquear el lienzo ni el reproductor. El encabezado permite arrastrarlas o moverlas con las flechas. El contenido se desplaza por separado. Esc devuelve el foco al botón de apertura.
 - El ajuste manual de vista dura (240ms); recentrar un estado activo es inmediato. El movimiento reducido interrumpe también un ajuste ya iniciado.
 - El inspector entra en (220ms), con escala (0.94 → 1.01 → 1), y sale en (140ms), con escala final (0.97), desde el borde orientado al objeto o botón que lo abre. El cierre retira la interacción y la exposición accesible inmediatamente; el teclado y el movimiento reducido evitan la animación.
@@ -299,7 +299,7 @@ El diagrama es operativo y conserva representación textual equivalente.
 
 La construcción libre empieza en el símbolo inicial sobre un lienzo continuo con retícula, paneo libre, zoom y ajuste a la vista, sin cadena objetivo. Los círculos representan no terminales y los rectángulos redondeados, terminales; el árbol permanece estático y adapta su amplitud conforme avanza la derivación mientras la cámara se desplaza por él. Al elegir una hoja pendiente se muestran sus producciones junto al nodo. Si faltan reglas, «Agregar regla» abre el editor.
 
-Abajo a la izquierda se muestran el nombre de la gramática y la forma sentencial actual, que anuncia «Cadena generada» al terminar. Abajo a la derecha se agrupan «Deshacer», «Historial», «Reiniciar árbol», «Editar gramática», «Ejemplos» y «Archivo». «Probar cadena» abre una prueba independiente con derivaciones por izquierda o derecha y comparación de árboles cuando existen varias soluciones. El árbol manual se conserva al cerrar la prueba.
+Abajo a la izquierda se muestra el nombre de la gramática y arriba a la izquierda flota la forma sentencial actual, que anuncia «Cadena generada» al terminar. Abajo a la derecha se agrupan «Deshacer», «Historial», «Reiniciar árbol», «Editar gramática» y «Compartir y cargar» (con acceso interno a «Ejemplos»). «Probar cadena» abre una prueba independiente con derivaciones por izquierda o derecha y comparación de árboles cuando existen varias soluciones. El árbol manual se conserva al cerrar la prueba.
 
 ### Language proof
 

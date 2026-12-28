@@ -14,6 +14,26 @@ async function expectContextualInspector(popup: Locator, graph: Locator) {
   expect(box!.height).toBeLessThan(canvas!.height);
 }
 
+test('arrastrar un estado lo mueve sin abrir el inspector; hacer clic sí lo abre', async ({ page }) => {
+  await page.goto('lab');
+  const popup = page.getByRole('dialog', { name: 'Inspector del autómata' });
+  const state = page.locator('.graph-editor .react-flow__node[data-id="q0"]');
+  const before = (await state.boundingBox())!;
+
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 + 80, before.y + before.height / 2 + 45, { steps: 8 });
+  await page.mouse.up();
+
+  await expect(popup).toHaveCount(0);
+  const after = (await state.boundingBox())!;
+  expect(after.x).toBeGreaterThan(before.x + 40);
+  expect(after.y).toBeGreaterThan(before.y + 20);
+
+  await state.click();
+  await expect(popup.getByRole('heading', { name: 'Estado q0', exact: true })).toBeVisible();
+});
+
 test('el inspector aparece al seleccionar y cierra con Escape o el fondo del grafo', async ({ page }) => {
   await page.goto('lab');
   const popup = page.getByRole('dialog', { name: 'Inspector del autómata' });

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { EXAMPLES } from '../src/examples';
 
 async function fileAction(page: Page, name: string) {
-  await page.locator('.file-menu > summary, .cfg-toolbar button').filter({ hasText: 'Archivo' }).click();
+  await page.locator('.file-menu > summary, .cfg-toolbar button').filter({ hasText: 'Compartir y cargar' }).click();
   await page.getByRole('button', { name, exact: true }).click();
 }
 
@@ -135,5 +135,5 @@ test('copia el enlace o lo selecciona manualmente si el portapapeles está bloqu
   expect(await field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([0, link.length]);
   expect(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Archivo' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Compartir y cargar' })).toBeFocused();
 });

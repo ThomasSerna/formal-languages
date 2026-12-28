@@ -1,4 +1,4 @@
-button.floating-trigger {
+button.floating-trigger:not(.floating-trigger--icon) {
   min-height: 44px;
   padding: 6px 12px;
   border-radius: 10px;
@@ -7,7 +7,7 @@ button.floating-trigger {
   white-space: nowrap;
 }
 
-.floating-trigger[aria-expanded=true] { background: var(--activity-wash); border-color: var(--activity); }
+.floating-trigger:not(.floating-trigger--icon)[aria-expanded=true] { background: var(--activity-wash); border-color: var(--activity); }
 
 .floating-panel {
   position: fixed;

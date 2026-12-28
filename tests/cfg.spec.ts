@@ -91,7 +91,8 @@ test('prueba una cadena paso a paso sin alterar la construcción manual', async 
   const guidedWord = panel.locator('.cfg-guided-word code');
   const next = panel.getByRole('button', { name: 'Paso siguiente' });
   await expect(panel.getByRole('slider')).toHaveCount(0);
-  await expect(panel.locator('.step-control')).toHaveText(['Anterior', 'Siguiente']);
+  await expect(panel.locator('.step-control')).toHaveText(['', '']);
+  await expect(panel.locator('.step-control svg')).toHaveCount(2);
   await expect(guidedWord).toHaveText('S');
   await expect(panel.locator('.cfg-tree-node-group')).toHaveCount(1);
   await next.click();
@@ -136,6 +137,7 @@ test('cierra la bandeja durante la reproducción y retoma la prueba en el mismo 
 
 test('mantiene la hoja elegida entre dos símbolos iguales al comparar árboles', async ({ page }) => {
   await openGrammar(page);
+  await page.getByRole('button', { name: 'Compartir y cargar' }).click();
   await page.getByRole('button', { name: 'Ejemplos' }).click();
   await page.getByRole('button', { name: 'Ambigüedad a+a*a', exact: true }).click();
   await rule(page, 'E → E+E').click();
@@ -199,12 +201,12 @@ test('añade una regla BNF compatible y la usa sin perder el árbol', async ({ p
 test('protege el árbol al reemplazar la gramática y permite definir la primera regla desde la raíz', async ({ page }) => {
   await openGrammar(page);
   await rule(page, 'S → aSb').click();
-  await page.getByRole('button', { name: 'Archivo' }).click();
+  await page.getByRole('button', { name: 'Compartir y cargar' }).click();
   await page.getByRole('button', { name: 'Crear desde cero' }).click();
   await page.getByRole('button', { name: 'Cancelar' }).click();
   const word = page.locator('.cfg-yield-bar code');
   await expect(word).toHaveText('aSb');
-  await page.getByRole('button', { name: 'Archivo' }).click();
+  await page.getByRole('button', { name: 'Compartir y cargar' }).click();
   await page.getByRole('button', { name: 'Crear desde cero' }).click();
   await page.getByRole('button', { name: 'Reemplazar', exact: true }).click();
   await expect(word).toHaveText('S');
@@ -237,6 +239,7 @@ test('reubica los controles en la parte inferior y permite moverse, hacer zoom y
   await expect(page.locator('.cfg-heading')).toHaveCount(0);
   const canvas = page.locator('.cfg-canvas');
   const canvasBox = (await canvas.boundingBox())!;
+  const navbarBox = (await page.locator('.liquid-navbar-shell').boundingBox())!;
   const controlsBox = (await canvas.locator('.react-flow__controls').boundingBox())!;
   const bottomBarBox = (await page.locator('.cfg-bottom-bar').boundingBox())!;
   const toolbarBox = (await page.locator('.cfg-toolbar').boundingBox())!;
@@ -250,25 +253,27 @@ test('reubica los controles en la parte inferior y permite moverse, hacer zoom y
   expect(bottomBarBox.y).toBeGreaterThan(canvasBox.y + canvasBox.height - 120);
   expect(toolbarBox.x).toBeGreaterThan(canvasBox.width / 2);
   expect(watermarkBox.x).toBeLessThan(canvasBox.width / 2);
+  expect(watermarkBox.y).toBeGreaterThan(canvasBox.y + canvasBox.height - 80);
   expect(yieldBox.x).toBeLessThan(canvasBox.width / 2);
+  expect(yieldBox.y).toBeLessThan(canvasBox.y + 100);
+  expect(yieldBox.x + yieldBox.width).toBeLessThanOrEqual(navbarBox.x);
 
-  // Menús Ejemplos y Archivo se operan y cierran con Escape restaurando el foco.
-  const examplesBtn = page.getByRole('button', { name: 'Ejemplos' });
-  await examplesBtn.click();
+  // El menú Compartir y cargar agrupa Ejemplos y se cierra con Escape restaurando el foco.
+  await expect(page.locator('.cfg-toolbar').getByRole('button', { name: 'Ejemplos' })).toHaveCount(0);
+  const menuBtn = page.getByRole('button', { name: 'Compartir y cargar' });
+  await menuBtn.click();
+  await expect(page.locator('.cfg-file-menu-actions')).toBeVisible();
+  await page.getByRole('button', { name: 'Ejemplos' }).click();
   await expect(page.locator('.cfg-examples-menu')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.cfg-examples-menu')).toHaveCount(0);
-  await expect(examplesBtn).toBeFocused();
-
-  const fileBtn = page.getByRole('button', { name: 'Archivo' });
-  await fileBtn.click();
+  await page.getByRole('button', { name: 'Volver' }).click();
   await expect(page.locator('.cfg-file-menu-actions')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.cfg-file-menu-actions')).toHaveCount(0);
-  await expect(fileBtn).toBeFocused();
+  await expect(menuBtn).toBeFocused();
 
-  // Cambiar a Expresiones ambiguas y hacer crecer un árbol grande y ancho.
-  await examplesBtn.click();
+  // Cambiar a Expresiones ambiguas desde Compartir y cargar → Ejemplos y hacer crecer un árbol grande y ancho.
+  await menuBtn.click();
+  await page.getByRole('button', { name: 'Ejemplos' }).click();
   await page.getByRole('button', { name: 'Ambigüedad a+a*a', exact: true }).click();
   await rule(page, 'E → E+E').click();
   for (let i = 0; i < 4; i++) {
@@ -351,6 +356,16 @@ test.describe('GLC en pantalla táctil', () => {
       await leaf(page, 'S').tap();
       await rule(page, 'S → ε').tap();
       await expect(page.locator('.cfg-yield-bar code')).toHaveText('ab');
+      const overlap = await page.evaluate(() => {
+        const yieldRect = document.querySelector('.cfg-yield-bar')!.getBoundingClientRect();
+        const obstacles = ['.liquid-navbar-shell', '.cfg-tree-canvas .react-flow__controls'];
+        return obstacles.some(selector => {
+          const rect = document.querySelector(selector)?.getBoundingClientRect();
+          if (!rect) return false;
+          return yieldRect.left < rect.right - 1 && yieldRect.right > rect.left + 1 && yieldRect.top < rect.bottom - 1 && yieldRect.bottom > rect.top + 1;
+        });
+      });
+      expect(overlap).toBe(false);
       await page.locator('#simulation-toggle').tap();
       await page.getByRole('button', { name: 'Paso siguiente' }).tap();
       await expect(page.locator('.cfg-workspace .cfg-tree-svg')).toBeVisible();

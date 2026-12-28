@@ -119,7 +119,7 @@ export default function Simulator(props: Props) {
         {machine.kind === 'tm' && config && <div className="tape-area"><div className="configuration-heading"><strong>Cinta de trabajo</strong><span>Cabezal en {config.head ?? 0}</span></div><div className="tape" aria-label="Cinta y posición del cabezal">{Array.from({ length: 12 }, (_, offset) => Math.max(0, (config.head ?? 0) - 4) + offset).map(index => { const value = config.tape?.[index] ?? (index === 0 ? machine.leftMarker : machine.blankSymbol); return <div key={index} className={`tape-cell ${index === config.head ? 'head-cell' : ''}`} aria-label={`Celda ${index}: ${value}${index === config.head ? ', cabezal' : ''}`}><small>{index}</small><span key={value} className="configuration-value">{value}</span>{index === config.head && <b key={motionKey} className="head-label">cabezal</b>}</div>; })}<span className="tape-continuation" aria-label="La cinta continúa a la derecha">···</span></div></div>}
       </div>
       {run && (
-        <FloatingPanel key={machine.kind} title="Historial" icon="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h6m3-5v5l3 2">
+        <FloatingPanel key={machine.kind} title="Historial" iconOnly icon="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h6m3-5v5l3 2">
           <StepHistory trace={props.trace} cursor={props.cursor} onSeek={props.onSeek} />
         </FloatingPanel>
       )}

@@ -447,7 +447,7 @@ export default function App() {
                   <button disabled={!machine.states.length} onClick={event => { setSelectedTransitionId(null); setAddingTransition(true); setNewConnection(null); openInspector({ kind: 'toolbar', element: event.currentTarget }); }}>Agregar transición</button>
                   <button data-configure-model onClick={showModel}>Configurar modelo</button>
                   <details ref={fileMenuRef} className="file-menu" onKeyDown={event => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }} onClickCapture={event => { if ((event.target as HTMLElement).closest('button')) { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
-                    <summary>Archivo<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
+                    <summary>Compartir y cargar<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
                     <div className="file-menu-actions">
                       <LinkActions shared={shared} onAction={handleLinkAction} />
                       <button onClick={() => setConfirmReplace('example')}>Cargar ejemplo</button>

@@ -34,7 +34,7 @@ En los cinco modelos, el icono de libro a la derecha de la barra inferior abre *
 
 1. Abre **GLC**. Elige una producción junto al símbolo inicial. Para continuar, selecciona en el árbol la hoja que quieras expandir.
 2. En el ejemplo de bloques balanceados, aplica `S → aSb` dos veces y luego `S → ε` para obtener `aabb`. Usa **Deshacer** para probar otra regla o **Historial** para ver los pasos anteriores.
-3. Abre **Editar gramática** para agregar tus propias producciones. También puedes elegir **Archivo → Crear desde cero** y añadir una regla desde la raíz.
+3. Abre **Editar gramática** para agregar tus propias producciones. También puedes abrir **Compartir y cargar → Ejemplos** para probar otras gramáticas o elegir **Compartir y cargar → Crear desde cero** y añadir una regla desde la raíz.
 4. **Probar cadena** abre una prueba independiente. Puedes seguir la derivación por la izquierda o la derecha y comparar árboles cuando haya varias soluciones. Al cerrar la bandeja puedes continuar tu construcción libre.
 
 El navegador guarda la gramática. El árbol y su historial duran hasta que sales del modelo o recargas la página.
@@ -51,7 +51,7 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 
 ![El grafo del AFD y el historial después de leer el primer símbolo](docs/automatas.png)
 
-**Archivo** permite compartir o cargar un enlace, recuperar el ejemplo y crear un documento desde cero.
+**Compartir y cargar** permite compartir o cargar un enlace, cargar ejemplos y crear un documento desde cero.
 
 Los estados admiten Tab, Enter/Espacio y las flechas del teclado. El formulario permite crear también autolazos. En pila, inspecciona cada rama por separado: estado, pila y posición de entrada no se comparten entre ramas.
 
@@ -63,11 +63,11 @@ El inspector aparece en una burbuja junto al estado, la regla o el control selec
 
 ## Compartir un autómata o una gramática
 
-1. En **Archivo → Compartir o cargar enlace**, selecciona **Copiar enlace**. Si el navegador bloquea el portapapeles, se puede copiar la dirección del campo superior.
+1. En **Compartir y cargar → Compartir o cargar enlace**, selecciona **Copiar enlace**. Si el navegador bloquea el portapapeles, se puede copiar la dirección del campo superior.
 2. Al abrir la dirección en otro navegador se carga directamente una copia editable del modelo. También se puede pegar en **Cargar desde un enlace** y pulsar **Cargar**.
 3. Los cambios de la copia actualizan la dirección de esa pestaña. Para compartir la versión editada, copia el enlace nuevo. El enlace enviado antes sigue abriendo la versión original.
 
-El navegador conserva un borrador local por tipo de modelo. **Archivo → Guardar como borrador** guarda la copia en este equipo y pide confirmación si ya existe un borrador. **Cerrar copia del enlace** vuelve al modelo local. Los enlaces dañados o incompatibles se descartan sin sustituir el modelo abierto.
+El navegador conserva un borrador local por tipo de modelo. **Compartir y cargar → Guardar como borrador** guarda la copia en este equipo y pide confirmación si ya existe un borrador. **Cerrar copia del enlace** vuelve al modelo local. Los enlaces dañados o incompatibles se descartan sin sustituir el modelo abierto.
 
 El enlace incluye el nombre, los alfabetos, las reglas en su orden original, los identificadores, los roles y las posiciones exactas de los estados, además de los datos de pila, cinta o gramática que correspondan. La cadena de prueba, la ejecución, el árbol de derivación y las comprobaciones de lenguaje quedan fuera del enlace.
 

@@ -50,8 +50,10 @@ function measureSafeInsets(container: HTMLElement | null) {
   const box = container.getBoundingClientRect();
   const workspace = container.closest('.workspace');
   const navbar = workspace?.querySelector<HTMLElement>('.liquid-navbar-shell')?.getBoundingClientRect();
+  const yieldBar = workspace?.querySelector<HTMLElement>('.cfg-yield-bar')?.getBoundingClientRect();
   const bottomBar = workspace?.querySelector<HTMLElement>('.cfg-bottom-bar')?.getBoundingClientRect();
-  const top = navbar ? Math.max(56, Math.ceil(navbar.bottom - box.top + 12)) : 68;
+  const topObstacleBottom = Math.max(navbar?.bottom ?? 0, yieldBar?.bottom ?? 0);
+  const top = topObstacleBottom > 0 ? Math.max(56, Math.ceil(topObstacleBottom - box.top + 12)) : 68;
   const bottom = bottomBar && bottomBar.height > 0
     ? Math.max(72, Math.ceil(box.bottom - bottomBar.top + 14))
     : 90;
@@ -61,7 +63,7 @@ function measureSafeInsets(container: HTMLElement | null) {
 function measureBottomClearanceForSpan(container: HTMLElement, spanLeft: number, spanRight: number): number {
   const box = container.getBoundingClientRect();
   const workspace = container.closest('.workspace');
-  const obstacles = workspace?.querySelectorAll<HTMLElement>('.cfg-yield-bar, .cfg-toolbar, .cfg-history-group, .cfg-grammar-group');
+  const obstacles = workspace?.querySelectorAll<HTMLElement>('.cfg-toolbar, .cfg-history-group, .cfg-grammar-group');
   let clearance = 12;
   if (!obstacles) return clearance;
   for (const obstacle of obstacles) {

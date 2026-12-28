@@ -83,15 +83,23 @@
 .execution-layout .floating-trigger {
   grid-area: history;
   justify-self: end;
-  min-height: 34px;
-  padding: 4px 8px;
-  gap: 5px;
-  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  color: var(--muted);
   background: transparent;
-  font-size: 13px;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms var(--ease-out);
 }
-.execution-layout .floating-trigger svg { width: 16px; height: 16px; }
-.execution-layout .floating-trigger[aria-expanded=true] { border-color: var(--activity); background: transparent; }
+.execution-layout .floating-trigger svg { width: 19px; height: 19px; }
+.execution-layout .floating-trigger:active { transform: scale(0.95); }
+.execution-layout .floating-trigger[aria-expanded=true] { color: var(--activity-ink); background: var(--activity-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .execution-layout .floating-trigger:hover { color: var(--activity-ink); background: var(--activity-wash); }
+  .execution-layout .floating-trigger[aria-expanded=true]:hover { background: #cae1d0; }
+}
 .execution-layout .floating-content { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .history { margin: 0; padding: 4px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .history li + li { margin-top: 4px; }
@@ -117,7 +125,7 @@
 }
 @media (pointer: coarse) {
   .execution-layout .floating-trigger { position: relative; }
-  .execution-layout .floating-trigger::after { content: ''; position: absolute; inset: -6px 0; }
+  .execution-layout .floating-trigger::after { content: ''; position: absolute; inset: -4px; }
 }
 @media (max-width: 940px) {
   .simulator { padding: 10px 20px; }
@@ -142,6 +150,7 @@
   .simulator-pda .execution-layout { grid-template-columns: minmax(0, 1fr) 124px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .symbol-cell, .tape-cell { transition: none; }
+  .symbol-cell, .tape-cell, .execution-layout .floating-trigger { transition: none; }
+  .execution-layout .floating-trigger:active { transform: none; }
   .configuration-value, .head-label, .stack-cell, .stack-top-label, .run-status:is(.accepted, .rejected, .inconclusive) .status-dot { animation: none; }
 }

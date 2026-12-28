@@ -250,6 +250,7 @@ export default function GraphEditor({
   const [ripples, setRipples] = useState<CanvasRipple[]>([]);
   const expireRipples = useCallback((ids: number[]) => setRipples(current => current.filter(ripple => !ids.includes(ripple.id))), []);
   const draggedConnection = useRef(false);
+  const draggedNode = useRef(false);
   const liveRopeRef = useRef<LiveRopeSnapshot | null>(null);
   const ropeEffectSequence = useRef(0);
   const [ropeEffects, setRopeEffects] = useState<RopeEffect[]>([]);
@@ -532,6 +533,7 @@ export default function GraphEditor({
     <section className="graph-editor" aria-label="Editor interactivo del grafo">
       <div ref={container} className="graph-canvas" onPointerDownCapture={event => {
         draggedConnection.current = false;
+        draggedNode.current = false;
         if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element) || !event.target.matches('.react-flow__pane') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const bounds = event.currentTarget.getBoundingClientRect();
         const ripple = { id: ++rippleSequence.current, x: event.clientX - bounds.left, y: event.clientY - bounds.top, startedAt: performance.now() };
@@ -548,9 +550,13 @@ export default function GraphEditor({
         edgeTypes={edgeTypes}
         connectionLineComponent={RopeConnectionLine}
         connectionDragThreshold={5}
+        selectNodesOnDrag={false}
+        nodeDragThreshold={5}
+        nodeClickDistance={5}
+        onNodeDragStart={() => { draggedNode.current = true; }}
         onClickCapture={event => {
-          // A drag between two handles on one state also clicks their common ancestor.
-          if (draggedConnection.current && event.detail > 0) event.stopPropagation();
+          // A drag on a node or between two handles on one state also clicks a shared ancestor.
+          if ((draggedConnection.current || draggedNode.current) && event.detail > 0) event.stopPropagation();
         }}
         onInit={setInstance}
         onMove={() => {

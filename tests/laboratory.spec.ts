@@ -336,10 +336,11 @@ test('un fallo al guardar se mantiene visible al reemplazar el borrador', async 
   await expect(page.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
 });
 
-test('Archivo se opera por teclado y cierra al elegir, pulsar Escape o tocar fuera', async ({ page }) => {
+test('Compartir y cargar se opera por teclado y cierra al elegir, pulsar Escape o tocar fuera', async ({ page }) => {
   await page.goto('lab');
   const menu = page.locator('.file-menu');
   const summary = menu.locator('summary');
+  await expect(summary).toHaveText('Compartir y cargar');
   await summary.focus();
   await summary.press('Enter');
   await expect(menu).toHaveAttribute('open', '');
