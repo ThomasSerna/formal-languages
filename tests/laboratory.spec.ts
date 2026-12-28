@@ -1,22 +1,39 @@
 import { test, expect, type Page } from '@playwright/test';
+import { MODEL_NAMES, MODEL_SHORT } from '../src/format';
+
+const models = ['dfa', 'nfa', 'pda', 'tm', 'cfg'] as const;
 
 async function pauseClock(page: Page) {
   await page.clock.install({ time: new Date('2026-10-16T12:00:00Z') });
   await page.clock.pauseAt(new Date('2026-10-16T12:01:00Z'));
 }
 
+test('el HTML inicial contiene la portada y se activa sin errores de React', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const response = await page.goto('');
+  expect(await response!.text()).toContain('aria-label="Lenguajes formales"');
+  await page.getByRole('button', { name: 'Figura siguiente' }).click();
+  await expect(page.locator('.figure-caption')).toContainText(MODEL_NAMES.nfa);
+  await expect(page.locator('[data-sculpture] img')).toHaveJSProperty('complete', true);
+  expect(errors).toEqual([]);
+});
+
 test('la portada da acceso directo a los cinco modelos y permite consultar referencias', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('');
   const landing = page.locator('.landing-screen');
   await expect(landing.getByRole('heading', { name: 'Lenguajes formales', exact: true })).toBeVisible();
-  const models = landing.locator('.landing-model-card');
-  await expect(models).toHaveCount(5);
-  for (const model of await models.all()) await expect(model).toBeVisible();
-  const hoverCanvas = landing.locator('canvas.landing-dots-canvas');
-  await expect(hoverCanvas).toHaveAttribute('data-hover-active', 'false');
-  await landing.locator('.demo-graph').hover();
-  await expect(hoverCanvas).toHaveAttribute('data-hover-active', 'true');
+  const logo = await landing.locator('.landing-brand img').getAttribute('src');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', logo!);
+  const rows = landing.locator('.model-row');
+  await expect(rows).toHaveCount(models.length);
+  for (const [index, kind] of models.entries()) {
+    const row = rows.nth(index);
+    await expect(row).toBeVisible();
+    await expect(row).toHaveAccessibleName(new RegExp(MODEL_SHORT[kind], 'i'));
+    await expect(row).toHaveAccessibleName(new RegExp(MODEL_NAMES[kind], 'i'));
+  }
 
   const refsBtn = landing.getByRole('button', { name: 'Referencias', exact: true });
   await refsBtn.click();
@@ -32,7 +49,7 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(refsRegion).toBeHidden();
   await expect(refsBtn).toBeFocused();
 
-  await landing.locator('.landing-model-card').first().click();
+  await rows.first().click();
   await expect(page).toHaveURL('lab');
   await expect(page.locator('.editor-screen')).toBeVisible();
   await expect(page.locator('.app-header, .brand, #nimbus-refract, .react-flow__attribution')).toHaveCount(0);
@@ -148,7 +165,7 @@ test('volver con el navegador durante la expansión de la mancha cancela el camb
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('');
   await pauseClock(page);
-  await page.locator('.landing-model-card').first().click();
+  await page.locator('.model-row').first().click();
   await page.getByRole('link', { name: 'Inicio', exact: true }).click();
   await expect(page.locator('.paint-splash')).toBeVisible();
   await page.goBack();
@@ -159,6 +176,8 @@ test('volver con el navegador durante la expansión de la mancha cancela el camb
 });
 
 test('el laboratorio admite recarga, navegación del navegador y enlaces anteriores', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
   await page.goto('?origen=curso');
   await page.getByRole('button', { name: 'Abrir laboratorio' }).click();
   await expect(page).toHaveURL('lab?origen=curso');
@@ -175,6 +194,7 @@ test('el laboratorio admite recarga, navegación del navegador y enlaces anterio
     await expect(page.locator('.editor-screen')).toBeVisible();
     await expect(page).toHaveURL('lab');
   }
+  expect(errors).toEqual([]);
 });
 
 for (const width of [320, 390, 768, 1024]) {
@@ -182,7 +202,8 @@ for (const width of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width, height: 667 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('');
-    await expect(page.locator('.landing-model-card').last()).toBeVisible();
+    await expect(page.locator('[data-sculpture]')).toBeVisible();
+    await expect(page.locator('.model-row').last()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('button', { name: 'Referencias' }).click();
     const dialog = page.getByRole('dialog', { name: 'Referencias del curso' });
@@ -193,30 +214,31 @@ for (const width of [320, 390, 768, 1024]) {
   });
 }
 
-test('el grafo es una ilustración y las teclas de modelo se elevan en diagonal sin mover el área de clic', async ({ page }) => {
+test('las figuras avanzan y retroceden de forma cíclica con ratón y teclado', async ({ page }) => {
   await page.goto('');
-  const graph = page.getByRole('img', { name: /Autómata de ejemplo/ });
-  await expect(graph).toBeVisible();
-  await expect(page.locator('.landing-demo button, .demo-word')).toHaveCount(0);
-  const logo = await page.locator('.landing-brand img').getAttribute('src');
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', logo!);
+  const caption = page.locator('.figure-caption');
+  const previous = page.getByRole('button', { name: 'Figura anterior' });
+  const next = page.getByRole('button', { name: 'Figura siguiente' });
+  await expect(caption).toContainText(MODEL_NAMES.dfa);
+  await previous.click();
+  await expect(caption).toContainText(MODEL_NAMES.cfg);
+  for (const kind of models) {
+    await next.press('Enter');
+    await expect(caption).toContainText(MODEL_NAMES[kind]);
+    await expect(next).toBeFocused();
+  }
+  await expect(page).toHaveURL('./');
+});
 
-  const card = page.locator('.landing-model-card').first();
-  await expect(card.locator('svg')).toHaveCount(1);
-  const face = card.locator('.model-key');
-  const bounds = (await card.boundingBox())!;
-  await card.hover();
-  await expect.poll(async () => (await face.boundingBox())!.x).toBeGreaterThan(bounds.x + 4);
-  await expect.poll(async () => (await face.boundingBox())!.y).toBeLessThan(bounds.y - 4);
-  expect(await card.boundingBox()).toEqual(bounds);
-  await page.mouse.down();
-  await expect.poll(async () => (await face.boundingBox())!.x).toBe(bounds.x);
-  await expect.poll(async () => (await face.boundingBox())!.y).toBeGreaterThanOrEqual(bounds.y);
-  await page.mouse.move(0, 0);
-  await page.mouse.up();
+test('con movimiento reducido se llega al índice y se abre un modelo con teclado', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await card.hover();
-  await expect(face).toHaveCSS('transform', 'none');
+  await page.goto('?origen=curso');
+  await page.getByRole('button', { name: 'Explorar modelos' }).press('Enter');
+  await expect(page.locator('#explorar .model-row').first()).toBeInViewport();
+  await expect(page).toHaveURL('?origen=curso');
+  await page.getByRole('button', { name: /Autómata de pila/i }).press('Enter');
+  await expect(page).toHaveURL('lab?origen=curso');
+  await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'pda');
 });
 
 test('el ejemplo AFD avanza, retrocede y acepta; la entrada inválida explica el error', async ({ page }) => {

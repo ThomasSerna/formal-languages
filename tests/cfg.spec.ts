@@ -34,9 +34,9 @@ for (const width of [1280, 390]) {
 
 test('abre el árbol desde la portada y permite generar ε, ab y aabb sin una cadena objetivo', async ({ page }) => {
   await page.goto('');
-  const cfgCard = page.locator('.landing-model-card', { hasText: 'GLC' });
-  await expect(cfgCard).toBeVisible();
-  await cfgCard.click();
+  const cfgRow = page.locator('.model-row', { hasText: 'GLC' });
+  await expect(cfgRow).toBeVisible();
+  await cfgRow.click();
 
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'cfg');
   const workspace = page.locator('.cfg-workspace');
