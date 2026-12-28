@@ -177,7 +177,9 @@ La procedencia y cobertura de las fuentes se detallan en `public/fonts/README.md
 
 ## Layout
 
-La portada combina el título con una única figura abstracta azul que enlaza dos estados. Cinco botones con pictograma, abreviatura y nombre dan acceso directo a cada modelo. «Abrir laboratorio» ofrece el acceso general y «Referencias» abre los materiales del curso y la bibliografía en un diálogo.
+La cabecera muestra solo el símbolo de Autómata en azul, compartido con el favicon. «Abrir laboratorio» ofrece el acceso general y «Referencias» abre los materiales del curso y la bibliografía en un diálogo. Ambos botones llevan un contorno ovalado.
+
+La portada combina el título con una figura abstracta azul que enlaza dos estados. Cada modelo tiene una tecla con pictograma, abreviatura y nombre. La cara de la tecla sube 2 px al pasar el puntero y se hunde 3 px al pulsar. El área de interacción permanece fija. En pantallas estrechas las teclas se apilan en una columna.
 
 La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Compartir y cargar» se agrupan abajo a la derecha en todos los modelos; en gramáticas, el título permanece abajo a la izquierda y la cadena derivada flota arriba a la izquierda.
 
@@ -229,7 +231,7 @@ Controles con texto explícito y jerarquía contenida.
 ### Navigation
 
 - La barra flotante reúne el enlace «Inicio» y los cinco modelos. El enlace muestra solo el ícono de una casa y conserva su nombre accesible. AFD, AFN, Pila, Turing y GLC tienen una descripción adicional para lectores de pantalla.
-- Entre la portada y el laboratorio, una superficie neutra cubre la vista saliente y la nueva página sube desde el borde inferior. La navegación con teclado, la preferencia de movimiento reducido y los navegadores sin View Transitions permiten el cambio inmediato.
+- Entre la portada y el laboratorio, una cortina gris asciende y cubre la vista actual en 440 ms. Tras 40 ms de cobertura completa, sigue subiendo durante otros 440 ms para descubrir la nueva vista. Ambas páginas se mantienen fijas. La navegación con teclado, la preferencia de movimiento reducido y los navegadores sin View Transitions permiten el cambio inmediato.
 - La selección usa `aria-current` y un fondo azul claro que se desplaza entre las cinco columnas en 200ms. La preferencia de movimiento reducido elimina la transición.
 - Compartir y cargar agrupa «Compartir o cargar enlace», «Cargar ejemplo» (o «Ejemplos» en gramáticas) y «Crear desde cero». En una copia compartida también permite guardarla como borrador o cerrarla. Las acciones tienen una altura mínima de 44px. Escape cierra el menú o la ventana y devuelve el foco al control de origen.
 
