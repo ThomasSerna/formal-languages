@@ -32,7 +32,7 @@ async function expectTransitions(page: Page, count: number) {
     await log.at(-1)?.finished;
     return typeof document.startViewTransition === 'function' ? log.map(entry => entry.phases) : null;
   });
-  if (phases !== null) expect(phases).toEqual(Array(count).fill(['cover-page', 'raise-page']));
+  if (phases !== null) expect(phases).toEqual(Array(count).fill(['cover-page', 'reveal-page']));
 }
 
 test('el HTML inicial contiene la portada y se activa sin errores de React', async ({ page }) => {
@@ -116,7 +116,7 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
 });
 
-test('la portada y el laboratorio suben con una transición en ambos sentidos', async ({ page }) => {
+test('la cortina cubre y revela las vistas en ambos sentidos', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await recordTransitions(page);
   await page.goto('?origen=curso');
@@ -127,6 +127,37 @@ test('la portada y el laboratorio suben con una transición en ambos sentidos', 
   await expect(page).toHaveURL('?origen=curso');
   await expectTransitions(page, 2);
   await expect(page.locator('.landing-screen')).toBeVisible();
+});
+
+test('la cortina se mueve sin desplazar el contenido de las dos vistas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('');
+  test.skip(!await page.evaluate(() => !!document.startViewTransition));
+  const frames = await page.evaluate(async () => {
+    const start = document.startViewTransition.bind(document);
+    let transition!: ViewTransition;
+    document.startViewTransition = (...args) => (transition = start(...args));
+    document.querySelector('.model-row')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await transition.ready;
+    const animations = document.getAnimations().filter(a =>
+      a instanceof CSSAnimation && ['cover-page', 'reveal-page'].includes(a.animationName));
+    for (const a of animations) a.pause();
+    const end = Math.max(...animations.map(a => a.effect!.getComputedTiming().endTime as number));
+    const frames = [];
+    for (const progress of [.25, .5, .75]) {
+      for (const a of animations) a.currentTime = end * progress;
+      frames.push(['old', 'new'].map(layer => {
+        const style = getComputedStyle(document.documentElement, `::view-transition-${layer}(root)`);
+        return { transform: style.transform, clip: style.clipPath };
+      }));
+    }
+    transition.skipTransition();
+    return frames;
+  });
+  for (const layer of frames.flat()) expect(layer.transform).toBe('none');
+  expect(frames[0][0].clip).not.toEqual(frames[1][0].clip);
+  expect(frames[1][1].clip).not.toEqual(frames[2][1].clip);
+  for (const layer of frames[1]) expect(layer.clip).toContain('100%');
 });
 
 test.describe('accesos directos en móvil', () => {

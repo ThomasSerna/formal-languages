@@ -1,18 +1,23 @@
-/* A neutral sheet covers the previous view before the new page slides onto it. */
+/* The two clips trace the edges of one sheet. Both snapshots stay in place. */
 ::view-transition-group(root) { animation: none; }
-::view-transition-image-pair(root) { isolation: isolate; background: #d9dade; }
-::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
-::view-transition-old(root) { animation: cover-page .34s cubic-bezier(.67, 0, .2, 1) both; }
-::view-transition-new(root) { animation: raise-page .46s .3s cubic-bezier(.22, .72, .15, 1) both; }
+::view-transition-image-pair(root) { isolation: isolate; background: #d1d1d1; }
+::view-transition-old(root), ::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: .44s;
+  animation-timing-function: cubic-bezier(.72, 0, .28, 1);
+  animation-fill-mode: both;
+}
+::view-transition-old(root) { animation-name: cover-page; }
+::view-transition-new(root) { animation-name: reveal-page; animation-delay: .48s; }
 
 @keyframes cover-page {
   from { clip-path: inset(0); }
   to { clip-path: inset(0 0 100%); }
 }
 
-@keyframes raise-page {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+@keyframes reveal-page {
+  from { clip-path: inset(100% 0 0); }
+  to { clip-path: inset(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
