@@ -19,7 +19,7 @@ const glyphs = {
     <circle cx="9" cy="17" r="7" />
     <path d="M16 17h17m-5-5 5 5-5 5" />
     <circle cx="44" cy="17" r="10" />
-    <circle cx="44" cy="17" r="6" />
+    <circle cx="44" cy="17" r="6" fill="var(--paper)" />
   </>,
   nfa: <>
     <circle cx="9" cy="17" r="7" />
@@ -32,8 +32,8 @@ const glyphs = {
   </>,
   tm: <>
     <path d="M1 10h54M1 30h54M4 10v20m16-20v20m16-20v20m16-20v20M24 2l4 4 4-4zM27 17l2-1v8" />
-    <rect x="10" y="16" width="4.5" height="8" rx="2.25" />
-    <rect x="42" y="16" width="4.5" height="8" rx="2.25" />
+    <rect x="10" y="16" width="4.5" height="8" rx="2.25" fill="none" />
+    <rect x="42" y="16" width="4.5" height="8" rx="2.25" fill="none" />
   </>,
   cfg: <>
     <path d="M28 12v10M23 10 8 22m25-12 15 12" />
