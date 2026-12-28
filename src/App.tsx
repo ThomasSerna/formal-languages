@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { nextId, type CfgMachine, type Machine, type MachineKind, type State, type TmMachine } from './domain';
 import { createRun, stepRun, validateInput, validateMachine } from './engine';
 import type { Run } from './engine';
@@ -21,7 +22,7 @@ import LanguageProof from './components/LanguageProof';
 import type { ProofActivity } from './components/LanguageProof';
 import LandingHero from './components/LandingHero';
 import LiquidGlassNavbar from './components/LiquidGlassNavbar';
-import PaintSplash from './components/PaintSplash';
+import './pageTransition.css';
 import { semanticKey } from './languages';
 
 const KINDS: MachineKind[] = ['dfa', 'nfa', 'pda', 'tm', 'cfg'];
@@ -89,7 +90,7 @@ function nextStatePosition(states: State[]): { x: number; y: number } {
 
 export default function App() {
   const [view, setView] = useState(viewFromLocation);
-  const [splashTarget, setSplashTarget] = useState<{ path: string; x: number; y: number } | null>(null);
+  const pageTransition = useRef<ViewTransition | null>(null);
   const [machines, setMachines] = useState<Record<MachineKind, Machine>>(() => Object.fromEntries(KINDS.map(kind => [kind, loadDraft(kind) ?? structuredClone(EXAMPLES[kind])])) as Record<MachineKind, Machine>);
   const [pendingLink, setPendingLink] = useState(linkFromLocation);
   const [copy, setCopy] = useState<Machine | null>(null);
@@ -285,7 +286,8 @@ export default function App() {
       // A fragment navigation may emit hashchange after popstate has already
       // rejected the link and restored a different address.
       if ('newURL' in event && event.newURL !== window.location.href) return;
-      setSplashTarget(null);
+      pageTransition.current?.skipTransition();
+      pageTransition.current = null;
       if (hasCopy && !linkFromLocation() && viewFromLocation() === 'lab') showCopy(null);
       if ('state' in event && KINDS.includes(event.state?.modelKind)) setKind(event.state.modelKind);
       syncLocation();
@@ -298,19 +300,26 @@ export default function App() {
     };
   }, [syncLocation, hasCopy, showCopy]);
 
-  function navigate(path: string) {
-    window.history.pushState(null, '', path + window.location.search);
-    syncLocation();
-  }
-
-  function navigateWithSplash(event: MouseEvent, path: string) {
-    if (event.detail === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      navigate(path);
-    } else {
-      // Keep the contact point relative to the viewport, even after a rotation.
-      const { clientWidth, clientHeight } = document.documentElement;
-      setSplashTarget({ path, x: event.clientX / clientWidth, y: event.clientY / clientHeight });
+  function navigate(event: MouseEvent, path: string, model?: MachineKind) {
+    function changePage() {
+      if (model) selectModel(model);
+      window.history.pushState(null, '', path + window.location.search);
+      window.scrollTo(0, 0);
+      syncLocation();
     }
+    pageTransition.current?.skipTransition();
+    pageTransition.current = null;
+    if (!document.startViewTransition || !event.detail || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return changePage();
+    }
+    const transition = document.startViewTransition(() => {
+      // A history navigation can supersede the click before the snapshot finishes.
+      if (pageTransition.current === transition) flushSync(changePage);
+    });
+    pageTransition.current = transition;
+    transition.finished.then(() => {
+      if (pageTransition.current === transition) pageTransition.current = null;
+    });
   }
 
   useEffect(() => {
@@ -368,19 +377,12 @@ export default function App() {
     }
   }
 
-  const splash = splashTarget && (
-    <PaintSplash origin={splashTarget} onCovered={() => navigate(splashTarget.path)} onFinish={() => setSplashTarget(null)} />
-  );
   if (view === 'landing') {
-    return <>
-      {splash}
-      <main inert={!!splash} className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
-        <LandingHero
-          onEnterLab={event => navigateWithSplash(event, LAB_PATH)}
-          onSelectModel={kind => { selectModel(kind); navigate(LAB_PATH); }}
-        />
+    return (
+      <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
+        <LandingHero onEnterLab={(event, model) => navigate(event, LAB_PATH, model)} />
       </main>
-    </>;
+    );
   }
 
   const activeStateIds = activePanel === 'proof' ? proofHighlight?.states ?? [] : run?.configurations.map(config => config.stateId) ?? [];
@@ -402,9 +404,8 @@ export default function App() {
   );
 
   return <>
-    {splash}
-    <a inert={!!splash} className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); togglePanel('simulation', true); }}>Ir a la simulación</a>
-    <main inert={!!splash} className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
+    <a className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); togglePanel('simulation', true); }}>Ir a la simulación</a>
+    <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
       <section ref={editorRef} className="editor-screen" aria-label="Laboratorio de autómatas" aria-busy={!!pendingLink}>
         {linkDialog === 'share' && (
           <ModelLinks machine={machine} onClose={() => setLinkDialog(null)} onLoad={(model, hash) => {
@@ -423,7 +424,7 @@ export default function App() {
           </Sheet>
         )}
         <section className={`workspace workspace-${kind}`} aria-label={kind === 'cfg' ? 'Editor de gramática libre de contexto' : 'Editor del autómata'}>
-          <LiquidGlassNavbar kind={kind} onSelectModel={selectModel} onGoHome={event => navigateWithSplash(event, HOME_PATH)} />
+          <LiquidGlassNavbar kind={kind} onSelectModel={selectModel} onGoHome={event => navigate(event, HOME_PATH)} />
           {kind === 'cfg' ? (
             <CfgWorkspace
               key={documentVersion}

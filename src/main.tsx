@@ -2,7 +2,6 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { isModelHash } from './share';
-import { showLabMeta } from './components/landingMeta';
 import './styles.css';
 import './components/LandingHero.css';
 
@@ -15,6 +14,5 @@ if (cover && home && location.hash !== '#lab' && !isModelHash(location.hash)) {
   ReactDOM.hydrateRoot(cover, app);
 } else {
   // Direct links and shared models start inside the lab, without the cover.
-  if (cover) showLabMeta();
   ReactDOM.createRoot(cover ?? document.getElementById('root')!).render(app);
 }

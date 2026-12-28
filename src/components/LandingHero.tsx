@@ -1,154 +1,130 @@
-import { useEffect, useRef, useState, type MouseEventHandler } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import type { MachineKind } from '../domain';
 import { MODEL_NAMES, MODEL_SHORT } from '../format';
 import { References } from './References';
-import { coverMeta, setMeta, showLabMeta } from './landingMeta';
+import { coverMeta } from './landingMeta';
 
 const KINDS: MachineKind[] = ['dfa', 'nfa', 'pda', 'tm', 'cfg'];
-const GITHUB = 'https://github.com/ThomasSerna/formal-languages';
 
-function Arrow({ angle = 0 }: { angle?: number }) {
+function Arrow() {
   return (
-    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path transform={`rotate(${angle} 12 12)`} d="M2 12h19m-8-8 8 8-8 8" />
+    <svg className="open-arrow" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.65">
+      <path d="M4 18 18 4M4.5 4H18v13.5" />
     </svg>
   );
 }
 
-function Plate({ kind, priority = false }: { kind: MachineKind; priority?: boolean }) {
-  const src = './figuras/' + kind;
-  return (
-    <img width="1520" height="1520" alt="" draggable={false}
-      fetchPriority={priority ? 'high' : 'low'} loading={priority ? 'eager' : 'lazy'}
-      src={src + '.webp'} srcSet={`${src}-sm.webp 760w, ${src}.webp 1520w`}
-      sizes="(max-width: 740px) 83vw, 48vw" />
-  );
-}
-
-type Props = {
-  onEnterLab?: MouseEventHandler<HTMLButtonElement>;
-  onSelectModel?: (kind: MachineKind) => void;
+const glyphs = {
+  dfa: <>
+    <circle cx="9" cy="17" r="7" />
+    <path d="M16 17h17m-5-5 5 5-5 5" />
+    <circle cx="44" cy="17" r="10" />
+    <circle cx="44" cy="17" r="6" />
+  </>,
+  nfa: <>
+    <circle cx="9" cy="17" r="7" />
+    <path d="M16 16Q25 8 36 8m-4-4 4 4-4 4M16 18q9 8 20 8m-4-4 4 4-4 4" />
+    <circle cx="46" cy="8" r="6" /><circle cx="46" cy="26" r="6" />
+  </>,
+  pda: <>
+    <path d="M3 7v25h30V7M43 4v22m-4-4 4 4 4-4M53 26V4m-4 4 4-4 3 4" />
+    {[2, 11, 20].map(y => <rect key={y} x="8" y={y} width="20" height="6" rx="1" />)}
+  </>,
+  tm: <>
+    <path d="M1 10h54M1 30h54M4 10v20m16-20v20m16-20v20m16-20v20M24 2l4 4 4-4zM27 17l2-1v8" />
+    <rect x="10" y="16" width="4.5" height="8" rx="2.25" />
+    <rect x="42" y="16" width="4.5" height="8" rx="2.25" />
+  </>,
+  cfg: <>
+    <path d="M28 12v10M23 10 8 22m25-12 15 12" />
+    <circle cx="28" cy="7" r="5" /><circle cx="28" cy="27" r="5" />
+    <rect x="3" y="22" width="10" height="10" rx="1" /><rect x="43" y="22" width="10" height="10" rx="1" />
+  </>,
 };
 
-export default function LandingHero({ onEnterLab, onSelectModel }: Props) {
-  const root = useRef<HTMLElement>(null);
-  const references = useRef<HTMLDialogElement>(null);
-  const models = useRef<HTMLElement>(null);
-  const [figure, setFigure] = useState(0);
-  const [preview, setPreview] = useState<MachineKind>('dfa');
-  const kind = KINDS[figure];
+function StateLoop() {
+  const loop = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMeta(coverMeta);
-    return showLabMeta;
-  }, []);
-
-  useEffect(() => {
+    const surface = loop.current!;
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)');
     const controller = new AbortController();
-    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
     async function start() {
-      const { animateCover } = await import('./landingMotion');
-      if (root.current && !controller.signal.aborted) animateCover(root.current, controller.signal);
+      const { animateLoop } = await import('./landingMotion');
+      if (!controller.signal.aborted) animateLoop(surface, controller.signal);
     }
     if (motion.matches) void start();
     else motion.addEventListener('change', start, { once: true, signal: controller.signal });
     return () => controller.abort();
   }, []);
 
-  function scrollTo(target: HTMLElement | null) {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
-  }
-
-  function turn(step: number) {
-    setFigure(index => (index + step + KINDS.length) % KINDS.length);
-  }
-
   return (
-    <section ref={root} className="landing-screen" aria-label="Laboratorio de lenguajes formales" tabIndex={-1}>
-      <div className="cover grid overflow-clip">
-        <header className="landing-header relative flex items-center justify-between">
-          <div className="landing-brand flex items-center">
-            <img width="52" height="44" src={coverMeta.icon} alt="" />
-            Autómata
-          </div>
-          <nav className="flex items-center" aria-label="Principal">
-            <button className="nav-link" onClick={() => scrollTo(models.current)}>Modelos</button>
-            <button className="nav-link" aria-haspopup="dialog" onClick={() => references.current?.showModal()}>
-              Referencias
-            </button>
-            <a className="nav-link github" href={GITHUB} target="_blank" rel="noreferrer">
-              GitHub <Arrow angle={-45} />
-            </a>
-          </nav>
-        </header>
+    <div ref={loop} className="state-loop relative select-none justify-self-center" data-sculpture="" aria-hidden="true">
+      <div className="loop-reveal">
+        <img width="1760" height="1188" alt="" draggable={false} fetchPriority="high"
+          src="./figuras/estados.webp"
+          srcSet="./figuras/estados-sm.webp 880w, ./figuras/estados.webp 1760w"
+          sizes="(max-width: 680px) 70vw, 45vw" />
+        <svg className="absolute" viewBox="0 0 720 486" fill="currentColor">
+          <text x="193" y="292">q<tspan dy="9" fontSize="26">0</tspan></text>
+          <text x="520" y="229">q<tspan dy="9" fontSize="26">1</tspan></text>
+        </svg>
+      </div>
+    </div>
+  );
+}
 
-        <div className="landing-intro grid items-center">
-          <div className="landing-copy relative">
-            <h1 aria-label="Lenguajes formales">
-              <span><span>Lenguajes</span></span>{' '}
-              <span><span>formales<span className="stop" aria-hidden="true">.</span></span></span>
-            </h1>
-            <p>Un laboratorio visual para construir autómatas, probar cadenas y seguir derivaciones paso a paso.</p>
-            <button className="landing-enter" onClick={onEnterLab}>
-              Abrir laboratorio <Arrow angle={-45} />
-            </button>
-          </div>
+type Props = {
+  onEnterLab?: (event: MouseEvent<HTMLButtonElement>, model?: MachineKind) => void;
+};
 
-          <div className="plate relative aspect-square select-none justify-self-center" data-sculpture="" aria-hidden="true">
-            <div className="plate-tilt">
-              <div className="plate-reveal" key={kind}>
-                <Plate kind={kind} priority />
-              </div>
-            </div>
-          </div>
+export default function LandingHero({ onEnterLab }: Props) {
+  const references = useRef<HTMLDialogElement>(null);
+  return (
+    <section className="landing-screen grid" aria-label="Laboratorio de lenguajes formales">
+      <header className="landing-header flex items-center justify-between">
+        <div className="landing-brand flex items-center">
+          <img width="52" height="44" src={coverMeta.icon} alt="" />
+          Autómata
         </div>
-
-        <div className="cover-bottom relative flex items-center justify-between">
-          <button className="discover" onClick={() => scrollTo(models.current)}>
-            <Arrow angle={90} /> Explorar modelos
+        <nav className="flex items-center" aria-label="Principal">
+          <button className="references-open" aria-label="Referencias" aria-haspopup="dialog" onClick={() => references.current?.showModal()}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+            </svg>
+            <span>Referencias</span>
           </button>
-          <div className="figure-controls flex items-center">
-            <span className="figure-caption flex items-center" aria-live="polite" aria-atomic="true">
-              <span className="micro">Fig. 0{figure + 1}</span>
-              <span key={kind}>{MODEL_NAMES[kind]}</span>
-            </span>
-            <button className="circle-button" aria-label="Figura anterior" onClick={() => turn(-1)}>
-              <Arrow angle={180} />
-            </button>
-            <button className="circle-button" aria-label="Figura siguiente" onClick={() => turn(1)}>
-              <Arrow />
-            </button>
-          </div>
+          <button className="landing-enter" onClick={event => onEnterLab?.(event)}>
+            Abrir laboratorio <Arrow />
+          </button>
+        </nav>
+      </header>
+
+      <div className="landing-intro grid items-center">
+        <div className="landing-copy">
+          <h1 aria-label="Lenguajes formales">
+            <span><span>Lenguajes</span></span>{' '}
+            <span><span>formales<span className="stop" aria-hidden="true">.</span></span></span>
+          </h1>
+          <p>Un laboratorio para construir autómatas, probar cadenas y seguir derivaciones paso a paso.</p>
         </div>
+        <StateLoop />
       </div>
 
-      <section id="explorar" ref={models} tabIndex={-1} aria-labelledby="models-title">
-        <div className="model-layout grid">
-          <div>
-            <h2 id="models-title">Modelos<sup aria-hidden="true">(0{KINDS.length})</sup></h2>
-            <div className="model-art" aria-hidden="true">
-              <div key={preview}><Plate kind={preview} /></div>
-            </div>
-          </div>
-          <div className="model-index">
-            {KINDS.map((item, i) => (
-              <button key={item} className="model-row"
-                onPointerMove={() => setPreview(item)} onFocus={() => setPreview(item)}
-                onClick={() => onSelectModel?.(item)}>
-                <span className="micro">0{i + 1}</span>
-                <span className="model-abbreviation">{MODEL_SHORT[item]}</span>
-                <span className="model-name">{MODEL_NAMES[item]}</span>
-                <Arrow angle={-45} />
-              </button>
-            ))}
-          </div>
+      <section className="model-picker" aria-labelledby="models-title">
+        <h2 id="models-title" className="flex items-center">Modelos del laboratorio</h2>
+        <div className="model-index grid">
+          {KINDS.map(item => (
+            <button key={item} className="model-row" onClick={event => onEnterLab?.(event, item)}>
+              <svg className="model-icon" aria-hidden="true" viewBox="0 0 56 34" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                {glyphs[item]}
+              </svg>
+              <span className="model-abbreviation">{MODEL_SHORT[item]}</span>
+              <span className="model-name">{MODEL_NAMES[item]}</span>
+              <Arrow />
+            </button>
+          ))}
         </div>
-        <footer className="flex items-center justify-between">
-          <a className="nav-link" href={GITHUB} target="_blank" rel="noreferrer">GitHub <Arrow angle={-45} /></a>
-          <button className="nav-link" onClick={() => scrollTo(root.current)}>Volver al inicio <Arrow angle={-90} /></button>
-        </footer>
       </section>
       <References ref={references} />
     </section>
