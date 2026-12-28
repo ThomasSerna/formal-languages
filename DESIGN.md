@@ -179,7 +179,9 @@ La procedencia y cobertura de las fuentes se detallan en `public/fonts/README.md
 
 La cabecera muestra solo el símbolo de Autómata en azul, compartido con el favicon. «Abrir laboratorio» ofrece el acceso general y «Referencias» abre los materiales del curso y la bibliografía en un diálogo. Ambos botones llevan un contorno ovalado.
 
-La portada combina el título con una figura abstracta azul que enlaza dos estados. Cada modelo tiene una tecla con pictograma, abreviatura y nombre. La cara de la tecla sube 2 px al pasar el puntero y se hunde 3 px al pulsar. El área de interacción permanece fija. En pantallas estrechas las teclas se apilan en una columna.
+La portada combina el título con una figura abstracta azul que enlaza dos estados. El espacio que libera la cabecera compacta se reparte por igual encima y debajo de la introducción.
+
+Cada modelo tiene una tecla plana con pictograma, abreviatura y nombre. Al pasar el puntero, la cara de la tecla se desplaza 5 px hacia arriba y 5 px hacia la derecha para revelar un relieve azul. Al pulsar se hunde ligeramente. El área de interacción permanece fija. Con el teclado o la preferencia de movimiento reducido, la tecla se resalta sin desplazarse. En pantallas estrechas las teclas se apilan en una columna.
 
 La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Compartir y cargar» se agrupan abajo a la derecha en todos los modelos; en gramáticas, el título permanece abajo a la izquierda y la cadena derivada flota arriba a la izquierda.
 
