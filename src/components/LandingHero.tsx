@@ -83,9 +83,8 @@ export default function LandingHero({ onEnterLab }: Props) {
   return (
     <section className="landing-screen grid" aria-label="Laboratorio de lenguajes formales">
       <header className="landing-header flex items-center justify-between">
-        <div className="landing-brand flex items-center">
-          <img width="52" height="44" src={coverMeta.icon} alt="" />
-          Autómata
+        <div className="landing-brand">
+          <img width="64" height="64" src={coverMeta.icon} alt="Autómata" />
         </div>
         <nav className="flex items-center" aria-label="Principal">
           <button className="references-open" aria-label="Referencias" aria-haspopup="dialog" onClick={() => references.current?.showModal()}>
@@ -116,12 +115,13 @@ export default function LandingHero({ onEnterLab }: Props) {
         <div className="model-index grid">
           {KINDS.map(item => (
             <button key={item} className="model-row" onClick={event => onEnterLab?.(event, item)}>
-              <svg className="model-icon" aria-hidden="true" viewBox="0 0 56 34" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                {glyphs[item]}
-              </svg>
-              <span className="model-abbreviation">{MODEL_SHORT[item]}</span>
-              <span className="model-name">{MODEL_NAMES[item]}</span>
-              <Arrow />
+              <span className="model-key">
+                <svg className="model-icon" aria-hidden="true" viewBox="0 0 56 34" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  {glyphs[item]}
+                </svg>
+                <span className="model-abbreviation">{MODEL_SHORT[item]}</span>
+                <span className="model-name">{MODEL_NAMES[item]}</span>
+              </span>
             </button>
           ))}
         </div>

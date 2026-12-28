@@ -53,10 +53,12 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await page.goto('');
   const landing = page.locator('.landing-screen');
   await expect(landing.getByRole('heading', { name: 'Lenguajes formales', exact: true })).toBeVisible();
-  const logo = await landing.locator('.landing-brand img').getAttribute('src');
+  await expect(landing.locator('.landing-brand')).toHaveText('');
+  const logo = await landing.getByRole('img', { name: 'Autómata' }).getAttribute('src');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', logo!);
   const rows = landing.locator('.model-row');
   await expect(rows).toHaveCount(models.length);
+  await expect(rows.locator('.open-arrow')).toHaveCount(0);
   for (const [index, kind] of models.entries()) {
     const row = rows.nth(index);
     await expect(row).toBeInViewport({ ratio: 1 });
@@ -114,6 +116,32 @@ test('la portada da acceso directo a los cinco modelos y permite consultar refer
   await landing.getByRole('button', { name: 'Abrir laboratorio' }).click();
   await expect(page).toHaveURL('lab');
   await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'nfa');
+});
+
+test('el relieve de la tecla responde al puntero sin mover la zona pulsable', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('');
+  const refs = page.getByRole('button', { name: 'Referencias', exact: true });
+  await refs.hover();
+  expect(await refs.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) >= el.clientHeight / 2)).toBe(true);
+
+  const button = page.locator('.model-row').first();
+  const key = button.locator('.model-key');
+  await page.evaluate(() => document.fonts.ready);
+  const hitArea = await button.boundingBox();
+  const keyTop = () => key.evaluate(el => el.getBoundingClientRect().top);
+  const rest = await keyTop();
+  await button.hover();
+  await expect.poll(keyTop).toBeLessThan(rest);
+  await page.mouse.down();
+  await expect.poll(keyTop).toBeGreaterThan(rest);
+  expect(await button.boundingBox()).toEqual(hitArea);
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await button.hover();
+  await expect(key).toHaveCSS('transform', 'none');
 });
 
 test('la cortina cubre y revela las vistas en ambos sentidos', async ({ page }) => {
