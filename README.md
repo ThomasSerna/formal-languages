@@ -1,8 +1,8 @@
 # Autómata
 
-Laboratorio de lenguajes formales en español. Construye autómatas, genera cadenas con gramáticas libres de contexto y explora cada paso. La aplicación usa React, TypeScript y Vite y funciona en el navegador sin cuentas.
+Laboratorio visual de lenguajes formales en español. Permite construir autómatas, probar cadenas y seguir derivaciones paso a paso. Funciona en el navegador sin cuentas.
 
-![Portada con el grafo del AFD y acceso a los cinco modelos](docs/inicio.png)
+![Portada de Autómata con la primera de cinco figuras y el acceso al laboratorio](docs/inicio.png)
 
 ## Ejecutar
 
@@ -26,7 +26,7 @@ Las pruebas de navegador locales usan Google Chrome instalado. En CI se instala 
 
 ## Cómo usarlo
 
-La portada permite elegir uno de los cinco modelos. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo y el icono de la casa vuelve a la portada. **Referencias** reúne el material del curso y la bibliografía.
+En la portada, las flechas recorren las cinco figuras. **Modelos** lleva al índice para abrir un modelo concreto. **Abrir laboratorio** retoma el último modelo de la sesión. La barra superior permite cambiar de modelo y el icono de la casa vuelve a la portada. **Referencias** reúne el material del curso y la bibliografía.
 
 En los cinco modelos, el icono de libro a la derecha de la barra inferior abre **Entender este modelo**. Puedes leer la explicación en una ventana flotante sin cerrar la herramienta que estés usando ni pausar la reproducción.
 
@@ -113,7 +113,9 @@ Un límite de cálculo produce **resultado inconcluso**, nunca rechazo ni equiva
 
 ## GitHub Pages
 
-La base de Vite es `/formal-languages/`, correspondiente a este repositorio. El laboratorio abre en `/formal-languages/lab`. La compilación genera `dist/lab/index.html` para permitir el acceso directo y la recarga en GitHub Pages. Los enlaces antiguos con `#lab` se actualizan al abrirse.
+La base del sitio es `/formal-languages/`. Vite compila la aplicación React y TypeScript, genera `dist/lab/index.html` y registra los recursos en un manifiesto. Después, Next.js usa ese manifiesto para exportar la portada estática de `landing/` a `dist/index.html`. La misma aplicación React activa el HTML de la portada y conserva la sesión al cambiar de vista. Los enlaces compartidos y los marcadores antiguos con `#lab` abren el laboratorio directamente.
+
+La portada usa utilidades de Tailwind CSS sin reiniciar los estilos del laboratorio. Las figuras WebP tienen dos resoluciones. GSAP y ScrollTrigger se cargan bajo demanda cuando se admite movimiento. Para verificar la exportación estática se usan `npm run build` y `npm run preview`.
 
 En GitHub, selecciona **Settings → Pages → Build and deployment → Source: GitHub Actions**. Al subir la rama `main`, el flujo verifica pruebas, compilación y navegador, y publica `dist/`. Las pull requests solo verifican. También puedes ejecutar el flujo manualmente.
 

@@ -181,7 +181,7 @@ La paleta combina fondos marfil, tinta verde oscura y acentos cálidos.
 
 **Label/Mono Font:** SFMono-Regular, Consolas y Liberation Mono para reglas, fórmulas y datos; algunos conjuntos formales recurren directamente a Consolas.
 
-La portada combina Georgia y STIX Two Text en cursiva en el título «Lenguajes formales». La marca usa Source Sans 3 de 26px con peso 680. La tipografía monoespaciada mantiene estables los símbolos y configuraciones.
+La portada usa Inter para la marca, los títulos y el texto. «Lenguajes formales» ocupa dos líneas de interlineado compacto. IBM Plex Mono distingue los números de figura y las entradas del índice. Las dos familias se sirven localmente desde Fontsource.
 
 ### Hierarchy
 
@@ -196,7 +196,9 @@ Los archivos de fuente y su cobertura están registrados en `public/fonts/README
 
 ## Layout
 
-La portada presenta un AFD estático sobre una retícula de puntos que reacciona al puntero. El favicon y la marca comparten el mismo SVG. Al pasar el puntero, los cinco accesos ilustrados se desplazan 5px hacia la derecha y 5px hacia arriba. Al pulsarlos se hunden y el área de clic permanece fija. La preferencia de movimiento reducido evita el desplazamiento. La cuadrícula pasa de cinco a dos columnas hasta 900px y a una hasta 620px. «Referencias» reúne el material del curso y la bibliografía en un diálogo.
+La portada combina papel claro (`#f8f8f5`), tinta (`#131416`) y azul ultramar (`#233afe`). La primera pantalla equilibra el título y el acceso al laboratorio con una escultura de láminas. Las flechas cambian la figura y su pie sin cambiar el modelo de trabajo. Las esculturas son ilustraciones abstractas. En pantallas verticales, la figura pasa debajo del título.
+
+El índice de fondo azul reúne cinco filas que abren los modelos. En escritorio, al recorrerlas con el puntero o el teclado se muestra la figura correspondiente. El desplazamiento es nativo. Con movimiento reducido se omiten entradas, giros y revelados. «Referencias» conserva los materiales del curso y la bibliografía en un diálogo.
 
 La escena de edición ocupa todo el ancho y `100dvh`, con un mínimo de 480px para ventanas muy bajas. La navegación flota sobre el lienzo junto con los controles de zoom y ajuste arriba a la derecha. Los controles de edición y «Archivo» se agrupan abajo a la derecha en todos los modelos; en gramáticas, la cadena derivada acompaña al título abajo a la izquierda.
 
