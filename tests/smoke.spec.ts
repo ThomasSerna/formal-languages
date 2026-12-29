@@ -58,6 +58,23 @@ test('los cuatro autómatas simulan, comprueban lenguaje y alternan la tabla de 
   expect(builderCard?.height).toBeCloseTo(regexCard!.height, 1);
   expect(builderPanel?.width).toBeCloseTo(regexPanel!.width, 1);
   expect(builderPanel?.height).toBeCloseTo(regexPanel!.height, 1);
+  expect(regexPanel!.width).toBeLessThanOrEqual(445);
+
+  const unionHelp = proof.locator('.regex-help-item', { hasText: 'a+b unión' });
+  await unionHelp.hover();
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('0+1');
+  await expect(tooltip).toContainText('Acepta solo las cadenas 0 o 1.');
+  const tooltipBox = await tooltip.boundingBox();
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(0);
+
+  await proof.locator('.regex-help-item', { hasText: 'ε cadena vacía' }).hover();
+  await expect(tooltip).toContainText('ε+0');
+  await expect(tooltip).toContainText('Acepta la cadena vacía ε o la cadena 0.');
+
+  await proof.getByPlaceholder('(0+1)*01').hover();
+  await expect(tooltip).toHaveCount(0);
 
   await proof.getByRole('button', { name: 'Constructor', exact: true }).click();
   await proof.getByRole('button', { name: 'Comprobar', exact: true }).click();
@@ -140,7 +157,7 @@ test('editar un modelo, recargar el borrador y abrir un enlace compartido', asyn
   await page.reload();
   await expect(page.locator('.graph-watermark')).toHaveText('Modelo deploy');
 
-  await page.locator('.file-menu > summary').click();
+  await page.getByRole('button', { name: 'Compartir y cargar', exact: true }).click();
   await page.getByRole('button', { name: 'Compartir o cargar enlace', exact: true }).click();
   const field = page.getByLabel('Enlace del modelo', { exact: true });
   await expect(field).toHaveValue(/^https?:\/\/[^/]+\/formal-languages\/#m1[\w-]+$/);
@@ -157,8 +174,13 @@ test('avisos separados de la barra superior y acciones de eliminación en el ins
   await page.goto('lab');
   await page.locator('.model-nav').getByRole('button', { name: /^Pila\b/ }).click();
 
-  await page.locator('.file-menu > summary').click();
-  await page.getByRole('button', { name: 'Cargar ejemplo', exact: true }).click();
+  await page.getByRole('button', { name: 'Configurar modelo', exact: true }).click();
+  await page.getByLabel('Nombre del autómata', { exact: true }).fill('Pila editada');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Compartir y cargar', exact: true }).click();
+  await page.getByRole('button', { name: 'Ejemplos', exact: true }).click();
+  await page.locator('.share-load-examples').getByRole('button', { name: 'Paréntesis balanceados', exact: true }).click();
   const banner = page.locator('.replace-confirm');
   await expect(banner).toBeVisible();
   const clearance = await page.evaluate(() => {
@@ -197,6 +219,46 @@ test('avisos separados de la barra superior y acciones de eliminación en el ins
   await expect(deleteState).toBeVisible();
   await deleteState.click();
   await expect(page.locator('.react-flow__node-state')).toHaveCount(statesBefore - 1);
+  expect(errors).toEqual([]);
+});
+
+test('todos los autómatas y GLC ofrecen 4 ejemplos sin título repetido en el submenú', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto('lab');
+
+  const cases = [
+    { nav: /^AFD\b/, example: 'Múltiplos de 3', watermark: 'Múltiplos de 3 en binario', watermarkSelector: '.graph-watermark' },
+    { nav: /^AFN\b/, example: 'Termina en aa o bb', watermark: 'Termina en aa o bb · dos iniciales', watermarkSelector: '.graph-watermark' },
+    { nav: /^Pila\b/, example: 'Palíndromos pares', watermark: 'Palíndromos pares · ww^R', watermarkSelector: '.graph-watermark' },
+    { nav: /^Turing\b/, example: 'aⁿbⁿcⁿ', watermark: 'aⁿbⁿcⁿ · tres bloques iguales', watermarkSelector: '.graph-watermark' },
+    { nav: /^GLC\b/, example: 'Palíndromos', watermark: 'Palíndromos sobre {a, b}', watermarkSelector: '.cfg-watermark' },
+  ];
+
+  for (const item of cases) {
+    await page.locator('.model-nav').getByRole('button', { name: item.nav }).click();
+    await page.getByRole('button', { name: 'Compartir y cargar', exact: true }).click();
+    await page.getByRole('button', { name: 'Ejemplos', exact: true }).click();
+
+    const submenu = page.locator('.share-load-examples');
+    await expect(submenu).toBeVisible();
+    await expect(submenu.locator('.share-load-example-item')).toHaveCount(4);
+    await expect(submenu.locator('.share-load-submenu-header')).toHaveText('Volver');
+
+    await submenu.getByRole('button', { name: item.example, exact: true }).click();
+    await expect(submenu).toBeHidden();
+    await expect(page.locator(item.watermarkSelector)).toHaveText(item.watermark);
+  }
+
+  // Verificar confirmación cuando el borrador fue modificado antes de cargar otro ejemplo.
+  await page.locator('.model-nav').getByRole('button', { name: /^AFD\b/ }).click();
+  await page.getByRole('button', { name: 'Agregar estado', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Compartir y cargar', exact: true }).click();
+  await page.getByRole('button', { name: 'Ejemplos', exact: true }).click();
+  await page.locator('.share-load-examples').getByRole('button', { name: 'Contiene 101', exact: true }).click();
+  await expect(page.locator('.replace-confirm')).toBeVisible();
+  await page.locator('.replace-confirm').getByRole('button', { name: 'Cargar ejemplo', exact: true }).click();
+  await expect(page.locator('.graph-watermark')).toHaveText('Cadenas que contienen 101');
   expect(errors).toEqual([]);
 });
 

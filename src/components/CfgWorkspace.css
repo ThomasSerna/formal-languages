@@ -10,7 +10,8 @@
   isolation: isolate;
 }
 
-.cfg-toolbar svg {
+.cfg-history-group svg,
+.cfg-edit-btn svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -462,122 +463,6 @@
   display: none;
 }
 
-.cfg-chevron {
-  width: 14px;
-  height: 14px;
-  transition: transform 160ms var(--ease-out);
-}
-
-.cfg-pill-btn[aria-expanded=true] {
-  border-color: var(--accent);
-  background: var(--accent-wash);
-  color: var(--accent-hover);
-}
-
-.cfg-pill-btn[aria-expanded=true] .cfg-chevron {
-  transform: rotate(180deg);
-}
-
-.cfg-popover-wrap {
-  position: relative;
-  z-index: 40;
-}
-
-.cfg-popover-menu {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  max-height: calc(100dvh - 140px);
-  overflow-y: auto;
-  padding: 6px;
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 0 8px 26px #1314162b, 0 0 0 1px var(--border);
-  transform-origin: bottom right;
-}
-
-.cfg-file-menu-actions {
-  width: 230px;
-}
-
-.cfg-examples-menu {
-  width: min(300px, calc(100vw - 24px));
-  display: grid;
-  gap: 2px;
-}
-
-.cfg-popover-menu button {
-  width: 100%;
-  justify-content: flex-start;
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.cfg-popover-menu .cfg-submenu-trigger {
-  justify-content: space-between;
-}
-
-.cfg-popover-menu .cfg-submenu-trigger svg {
-  color: var(--muted);
-}
-
-.cfg-submenu-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-right: 10px;
-}
-
-.cfg-popover-menu .cfg-submenu-back {
-  width: auto;
-  min-height: 36px;
-  padding: 4px 10px 4px 6px;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.cfg-submenu-title {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.cfg-popover-menu .cfg-example-item {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding-block: 8px;
-}
-
-.cfg-popover-menu .cfg-example-item.is-current {
-  background: var(--accent-wash);
-  color: var(--accent-hover);
-}
-
-.cfg-examples-menu code {
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 400;
-}
-
-.cfg-popover-menu hr {
-  margin: 6px;
-  border: 0;
-  border-top: 1px solid var(--border);
-}
-
 .cfg-test button { min-height: 44px; }
 .cfg-add-rule, .cfg-bnf-row, .cfg-bnf-row > div {
   display: flex;
@@ -660,8 +545,6 @@
   .cfg-tree-canvas .react-flow__controls-button:hover { color: var(--accent); background: var(--accent-wash); }
   .cfg-history-group button:hover:not(:disabled) { background: var(--activity-wash); color: var(--activity-ink); }
   .cfg-pill-btn:hover:not(:disabled) { border-color: var(--muted); background: var(--accent-wash); }
-  .cfg-popover-menu button:hover:not(:disabled) { background: var(--accent-wash); border-color: transparent; }
-  .cfg-popover-menu .cfg-submenu-back:hover { color: var(--ink); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -670,9 +553,6 @@
   }
   .cfg-rules--anchored {
     animation: cfg-rules-in 170ms var(--ease-out);
-  }
-  .cfg-popover-menu {
-    animation: cfg-popover-in 150ms var(--ease-out);
   }
   .cfg-tree-world .cfg-tree-svg path {
     animation: cfg-reveal 165ms var(--ease-out);
@@ -683,13 +563,9 @@
   @keyframes cfg-rules-in {
     from { opacity: 0; transform: scale(0.95); }
   }
-  @keyframes cfg-popover-in {
-    from { opacity: 0; transform: scale(0.95) translateY(4px); }
-  }
 }
 
-[data-input=keyboard] .cfg-rules--anchored,
-[data-input=keyboard] .cfg-popover-menu {
+[data-input=keyboard] .cfg-rules--anchored {
   animation: none;
 }
 
@@ -808,16 +684,20 @@
     pointer-events: auto;
   }
   .cfg-grammar-group > .cfg-pill-btn,
-  .cfg-popover-wrap {
+  .cfg-grammar-group > .share-load-wrap {
     flex: 1;
     min-width: 0;
   }
-  .cfg-popover-wrap {
+  .cfg-grammar-group > .share-load-wrap {
     position: static;
     display: flex;
   }
-  .cfg-popover-wrap > .cfg-pill-btn {
+  .cfg-grammar-group > .share-load-wrap > .share-load-trigger {
     width: 100%;
+    min-height: 44px;
+    padding: 6px 8px;
+    gap: 4px;
+    font-size: 12.5px;
   }
   .cfg-pill-btn {
     min-height: 44px;
@@ -827,7 +707,7 @@
   }
   .cfg-label-full { display: none; }
   .cfg-label-compact { display: inline; }
-  .cfg-popover-menu {
+  .cfg-grammar-group .share-load-popover {
     right: 0;
     left: auto;
     max-width: calc(100vw - 16px);
@@ -841,7 +721,8 @@
 }
 
 @media (max-width: 365px) {
-  .cfg-pill-btn {
+  .cfg-pill-btn,
+  .cfg-grammar-group .share-load-trigger {
     font-size: 12px;
     padding-inline: 6px;
   }
@@ -852,8 +733,7 @@
   .cfg-tree-node-group,
   .cfg-rules button,
   .cfg-history-group button,
-  .cfg-pill-btn,
-  .cfg-chevron {
+  .cfg-pill-btn {
     transition: none;
   }
   .cfg-rules button:active,

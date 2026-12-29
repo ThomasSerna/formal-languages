@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FiniteMachine } from './domain'
-import { EXAMPLES } from './examples'
+import { DFA_PRESETS, EXAMPLES, NFA_PRESETS } from './examples'
 import {
   compareLanguage, semanticKey,
   type Certificate, type LanguageSpec,
@@ -45,6 +45,15 @@ describe('comparación exacta de lenguajes', () => {
     }
     await certificate(finiteExample('nfa'), { kind: 'suffix', word: '01' })
     await certificate(finiteExample('nfa'), { kind: 'regex', source: '(0+1)*01' })
+  })
+
+  it('certifica la equivalencia formal de todos los nuevos ejemplos AFD y AFN', async () => {
+    await certificate(DFA_PRESETS[2].machine, { kind: 'regex', source: '(b+ab)*(ε+a)' })
+    await certificate(DFA_PRESETS[3].machine, { kind: 'contains', word: '101' })
+    await certificate(DFA_PRESETS[3].machine, { kind: 'regex', source: '(0+1)*101(0+1)*' })
+    await certificate(NFA_PRESETS[1].machine, { kind: 'regex', source: '(0+1)*1(0+1)(0+1)' })
+    await certificate(NFA_PRESETS[2].machine, { kind: 'regex', source: '(aa)*+(aaa)*' })
+    await certificate(NFA_PRESETS[3].machine, { kind: 'regex', source: '(a+b)*(aa+bb)' })
   })
 
   it('genera el contraejemplo más corto con ambos recorridos y transiciones ε', async () => {

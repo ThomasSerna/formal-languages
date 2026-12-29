@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { nextId, type CfgMachine, type Machine, type MachineKind, type State, type TmMachine } from './domain';
 import { createRun, stepRun, validateInput, validateMachine } from './engine';
 import type { Run } from './engine';
-import { createBlankMachine, EXAMPLES, EXAMPLE_INPUTS } from './examples';
+import { createBlankMachine, EXAMPLES, EXAMPLE_INPUTS, MACHINE_PRESETS, type MachinePreset } from './examples';
 import { loadDraft, saveDraft } from './storage';
 import { createModelLink, INVALID_LINK, isModelHash, readModelLink } from './share';
 import { MODEL_SHORT } from './format';
@@ -12,7 +12,8 @@ import type { PopupAnchor } from './components/AnchoredPopup';
 import TmTableEditor from './components/TmTableEditor';
 import TmViewSwitch, { type TmViewMode } from './components/TmViewSwitch';
 import CfgWorkspace from './components/CfgWorkspace';
-import ModelLinks, { LinkActions, type LinkAction } from './components/ModelLinks';
+import ModelLinks, { type LinkAction } from './components/ModelLinks';
+import ShareLoadMenu from './components/ShareLoadMenu';
 import Sheet from './components/Sheet';
 import Inspector from './components/Inspector';
 import Simulator from './components/Simulator';
@@ -46,6 +47,7 @@ function clearModelLink() {
 type TapeChange = { index: number; before: string | undefined; after: string | undefined };
 type Entry = { run: Run; change?: TapeChange };
 type Simulation = { current: Run; entries: Entry[]; cursor: number };
+type PendingReplace = { kind: 'blank' } | { kind: 'preset'; preset: MachinePreset };
 type Panel = 'simulation' | 'proof' | 'formal';
 const PANELS: { id: Panel; label: string; compact: string; icon: string }[] = [
   { id: 'simulation', label: 'Probar cadena', compact: 'Probar', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 8l6 4-6 4Z' },
@@ -110,11 +112,10 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(800);
   const [notice, setNotice] = useState('');
-  const [confirmReplace, setConfirmReplace] = useState<'blank' | 'example' | null>(null);
+  const [confirmReplace, setConfirmReplace] = useState<PendingReplace | null>(null);
   const [newConnection, setNewConnection] = useState<{ from: string; to?: string; read?: string } | null>(null);
   const [tmView, setTmView] = useState<TmViewMode>('graph');
   const tmViewportRef = useRef<SavedGraphViewport | null>(null);
-  const fileMenuRef = useRef<HTMLDetailsElement>(null);
   const editorRef = useRef<HTMLElement>(null);
   const inspectorTrigger = useRef<HTMLElement | null>(null);
   const focusInspector = useRef(false);
@@ -196,12 +197,21 @@ export default function App() {
     if (next !== 'dfa' && next !== 'nfa' && activePanel === 'proof') setActivePanel(null);
     if (next === 'cfg' && kind !== 'cfg') setActivePanel(null);
   }
-  function replaceMachine(action: 'blank' | 'example') {
+  function replaceMachine(action: PendingReplace) {
     if (kind === 'tm') tmViewportRef.current = null;
-    const next = action === 'blank' ? createBlankMachine(kind) : structuredClone(EXAMPLES[kind]);
+    const next = action.kind === 'blank' ? createBlankMachine(kind) : structuredClone(action.preset.machine);
     const saveError = changeMachine(next); closeInspector(); setConfirmReplace(null);
-    if (action === 'example') setInputs(current => ({ ...current, [kind]: EXAMPLE_INPUTS[kind] }));
-    setNotice(saveError ?? (action === 'blank' ? 'Lienzo nuevo. Agrega un estado para comenzar.' : 'Ejemplo restaurado. Puedes editarlo libremente.'));
+    setDocumentVersion(version => version + 1);
+    if (action.kind === 'preset') setInputs(current => ({ ...current, [kind]: action.preset.sampleInput }));
+    setNotice(saveError ?? (action.kind === 'blank' ? 'Lienzo nuevo. Agrega un estado para comenzar.' : ''));
+  }
+  function requestReplace(action: PendingReplace) {
+    const unchanged = !shared && (
+      machine.states.length === 0 ||
+      MACHINE_PRESETS[kind].some(preset => JSON.stringify(preset.machine) === JSON.stringify(machine))
+    );
+    if (unchanged) replaceMachine(action);
+    else { setNotice(''); setConfirmReplace(action); }
   }
   function addState() {
     if (machine.states.length >= 50) return setNotice('El documento permite hasta 50 estados.');
@@ -405,7 +415,7 @@ export default function App() {
 
   return <>
     <a className="skip-link" href="#input-word" onClick={event => { event.preventDefault(); togglePanel('simulation', true); }}>Ir a la simulación</a>
-    <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; if (fileMenuRef.current && !fileMenuRef.current.contains(event.target as Node)) fileMenuRef.current.open = false; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
+    <main className="app-main" data-input="keyboard" onPointerDownCapture={event => { event.currentTarget.dataset.input = 'pointer'; }} onKeyDownCapture={event => { event.currentTarget.dataset.input = 'keyboard'; }}>
       <section ref={editorRef} className="editor-screen" aria-label="Laboratorio de autómatas" aria-busy={!!pendingLink}>
         {linkDialog === 'share' && (
           <ModelLinks machine={machine} onClose={() => setLinkDialog(null)} onLoad={(model, hash) => {
@@ -447,18 +457,19 @@ export default function App() {
                   <button onClick={addState}>Agregar estado</button>
                   <button disabled={!machine.states.length} onClick={event => { setSelectedTransitionId(null); setAddingTransition(true); setNewConnection(null); openInspector({ kind: 'toolbar', element: event.currentTarget }); }}>Agregar transición</button>
                   <button data-configure-model onClick={showModel}>Configurar modelo</button>
-                  <details ref={fileMenuRef} className="file-menu" onKeyDown={event => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }} onClickCapture={event => { if ((event.target as HTMLElement).closest('button')) { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
-                    <summary>Compartir y cargar<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
-                    <div className="file-menu-actions">
-                      <LinkActions shared={shared} onAction={handleLinkAction} />
-                      <button onClick={() => { setNotice(''); setConfirmReplace('example'); }}>Cargar ejemplo</button>
-                      <button onClick={() => { setNotice(''); setConfirmReplace('blank'); }}>Crear desde cero</button>
-                    </div>
-                  </details>
+                  <ShareLoadMenu
+                    presets={MACHINE_PRESETS[kind]}
+                    currentName={machine.name}
+                    shared={shared}
+                    onLinkAction={handleLinkAction}
+                    onSelectPreset={preset => requestReplace({ kind: 'preset', preset })}
+                    onCreateBlank={() => requestReplace({ kind: 'blank' })}
+                    resetKey={kind}
+                  />
                 </div>
               </div>
               {notice && <div className="notice" role="status"><span>{notice}</span><button className="text-button" onClick={() => setNotice('')}>Cerrar aviso</button></div>}
-              {confirmReplace && <div className="replace-confirm" role="group" aria-label="Confirmar reemplazo"><p>Se reemplazará {shared ? 'la copia' : 'el borrador'} de {MODEL_SHORT[kind]}.</p><div className="button-row"><button onClick={() => setLinkDialog('share')}>Compartir enlace</button><button className="primary" onClick={() => replaceMachine(confirmReplace)}>{confirmReplace === 'blank' ? 'Abrir lienzo vacío' : 'Restaurar ejemplo'}</button><button onClick={() => setConfirmReplace(null)}>Cancelar</button></div></div>}
+              {confirmReplace && <div className="replace-confirm" role="group" aria-label="Confirmar reemplazo"><p>Se reemplazará {shared ? 'la copia' : 'el borrador'} de {MODEL_SHORT[kind]}{confirmReplace.kind === 'preset' ? ` por «${confirmReplace.preset.label}»` : ''}.</p><div className="button-row"><button onClick={() => setLinkDialog('share')}>Compartir enlace</button><button className="primary" onClick={() => replaceMachine(confirmReplace)}>{confirmReplace.kind === 'blank' ? 'Abrir lienzo vacío' : 'Cargar ejemplo'}</button><button onClick={() => setConfirmReplace(null)}>Cancelar</button></div></div>}
               {isTmTable ? (
                 <TmTableEditor
                   machine={machine as TmMachine}
