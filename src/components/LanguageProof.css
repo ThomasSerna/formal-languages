@@ -1,4 +1,5 @@
-.language-proof { display: grid; grid-template-columns: minmax(680px, 1fr) minmax(0, min(34%, 440px)); align-items: stretch; gap: 24px; padding: 16px 24px; font-size: 14px; }
+#proof-content > div:not([hidden]) { display: grid; min-height: 100%; }
+.language-proof { display: grid; grid-template-columns: minmax(680px, 1fr) minmax(0, min(34%, 440px)); align-items: stretch; gap: 24px; min-height: 100%; padding: 16px 24px; font-size: 14px; }
 .language-proof form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 12px; align-items: start; min-height: 166px; }
 .language-proof button, .language-proof input, .language-proof select { min-height: 44px; border-radius: 10px; }
 .language-proof p { max-width: 72ch; margin: 8px 0 12px; }
@@ -126,7 +127,7 @@
 .proof-trace > span { min-width: 0; overflow-wrap: anywhere; text-align: center; font-variant-numeric: tabular-nums; }
 .proof-trace button { flex-shrink: 0; min-width: 44px; padding-inline: 8px; }
 @media (max-width: 1080px) {
-  .language-proof { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-inline: 20px; }
+  .language-proof { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px; padding-inline: 20px; }
   .proof-analysis { min-height: 82px; }
   .comparison-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 }

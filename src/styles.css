@@ -283,7 +283,7 @@ h3 { margin-bottom: 12px; font-size: 16px; font-weight: 650; }
 .graph-legend .legend-initial::before { content: ''; position: absolute; width: 5px; height: 1px; background: var(--muted); left: -5px; top: 4px; }
 .graph-legend .legend-final::after { content: ''; position: absolute; inset: 2px; border: 1px solid var(--muted); border-radius: 50%; }
 .graph-legend .legend-active { border-color: var(--activity); background: var(--activity-wash); }
-.simulation-dock { flex-shrink: 0; border-top: 1px solid var(--border); background: var(--paper); }
+.simulation-dock { --dock-panel-height: min(40dvh, 200px); flex-shrink: 0; border-top: 1px solid var(--border); background: var(--paper); }
 .simulation-dock-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 6px 24px; }
 .simulation-dock-header .graph-legend { color: var(--muted); font-size: 13px; }
 .dock-controls { display: flex; align-items: stretch; gap: 6px; }
@@ -296,11 +296,11 @@ h3 { margin-bottom: 12px; font-size: 16px; font-weight: 650; }
 .dock-controls > button[aria-expanded=true] { color: var(--accent-hover); background: var(--accent-wash); }
 .dock-controls > button[aria-expanded=true] svg { color: inherit; }
 .validation-count { padding: 2px 6px; border-radius: 4px; color: #704713; background: #fff0d4; font-size: 12px; }
-.dock-content { max-height: min(40dvh, 340px); overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--border); }
-.cfg-simulation-panel { max-height: min(45dvh, 420px); }
-.reference-content { padding: 16px 24px; }
+.dock-content { height: var(--dock-panel-height); overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--border); }
+.reference-content { padding: 14px 24px; }
 .reference-content .formal-definition { margin-top: 0; }
-.reference-content .formula { margin-top: 0; }
+.reference-content .formula { margin: 0; }
+.reference-content .formal-components { gap: 4px; margin: 10px 0 16px; }
 .notice, .replace-confirm {
   position: absolute;
   top: 72px;
@@ -388,6 +388,9 @@ summary > span { margin-left: 12px; color: var(--muted); font-size: 13px; font-w
   input:hover:not(:focus), select:hover:not(:focus) { border-color: var(--muted); }
 }
 .liquid-home-btn:active .liquid-nav-icon { transform: scale(.94); }
+@media (max-width: 1080px) {
+  .simulation-dock { --dock-panel-height: min(40dvh, 298px); }
+}
 @media (max-width: 1070px) {
   .dock-controls { gap: 2px; }
   .dock-controls > button { font-size: 14px; }
@@ -403,6 +406,9 @@ summary > span { margin-left: 12px; color: var(--muted); font-size: 13px; font-w
 @media (max-width: 760px) {
   .tm-view-switch { top: 62px; left: 8px; }
   .workspace-tm .notice, .workspace-tm .replace-confirm { top: 120px; }
+}
+@media (max-width: 730px) {
+  .simulation-dock { --dock-panel-height: min(40dvh, 348px); }
 }
 @media (max-width: 720px) {
   .notice, .replace-confirm { top: 118px; }
