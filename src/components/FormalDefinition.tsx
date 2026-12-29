@@ -27,7 +27,6 @@ export default function FormalDefinition({ machine, onSelectState, onSelectTrans
         {groups.length ? <ul>{groups.map(group => <li className="transition-function" key={group.left}>
           <code className="transition-function__equation">{`${group.left} → ${group.productions.map(prod => formatRhs(prod.right)).join(' | ')}`}</code>
         </li>)}</ul> : <p className="field-hint">Todavía no hay producciones definidas en P.</p>}
-        <p className="field-hint">Un paso de derivación reemplaza un no terminal por el lado derecho de una producción: β A γ → β α γ cuando (A → α) ∈ P. El lenguaje generado es L(G) = {'{'}x ∈ Σ* | S →* x{'}'}.</p>
       </div>}
       {compact && <p className="transition-domain"><code>P ⊆ N × (N ∪ Σ)*</code></p>}
     </section>;
@@ -61,10 +60,6 @@ export default function FormalDefinition({ machine, onSelectState, onSelectTrans
         <code className="transition-function__equation">{equation.expression}</code>
         {onSelectTransition && <div className="transition-function__actions">{equation.transitions.map((rule, index) => <button className="text-button" key={rule.id} aria-label={`Editar transición ${stateName(machine, rule.from)} ${ruleLabel(rule)} ${stateName(machine, rule.to)}`} onClick={() => onSelectTransition(rule.id)}>{equation.transitions.length > 1 ? `Editar regla ${index + 1}` : 'Editar'}</button>)}</div>}
       </li>)}</ul> : <p className="field-hint">Todavía no hay transiciones. Agrega una conexión desde el grafo.</p>}
-      <p className="field-hint">{machine.kind === 'dfa' ? 'Cada par de Q × Σ debe tener un destino. Las reglas faltantes dejan δ incompleta y deben definirse antes de simular.'
-        : machine.kind === 'nfa' ? 'Los pares no mostrados tienen imagen ∅. Se incluye la extensión con ε: cambia de estado sin consumir entrada, sin añadir ε al alfabeto Σ.'
-          : machine.kind === 'pda' ? 'Las ternas no mostradas tienen imagen ∅. ε indica entrada no consumida o reemplazo vacío; cada regla retira un símbolo real del tope. Se acepta al llegar a F con toda la entrada consumida.'
-            : 'Desde estados no terminales, toda regla omitida es δ(p, a) = (r, a, R). Los estados t y r son absorbentes; la simulación se detiene al entrar en ellos.'}</p>
     </div>}
     {compact && <p className="transition-domain"><code>{signature}</code></p>}
   </section>;
