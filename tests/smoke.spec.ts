@@ -43,8 +43,25 @@ test('los cuatro autómatas simulan, comprueban lenguaje y alternan la tabla de 
   await expect(page.locator('.run-status')).toHaveText('Aceptada');
 
   await page.getByRole('button', { name: 'Comprobar lenguaje', exact: true }).click();
-  await page.locator('#proof-content').getByRole('button', { name: 'Comprobar', exact: true }).click();
-  await expect(page.locator('#proof-content').getByText('Coinciden', { exact: true })).toBeVisible();
+  const proof = page.locator('#proof-content');
+  await expect(proof.getByRole('button', { name: 'Ver fundamento' })).toHaveCount(0);
+  await expect(proof.locator('.language-notation')).toHaveText('L = {w ∈ Σ* | #1(w) ≡ 0 (mod 2)}');
+  await expect(proof.getByText('Cantidad par de «1»')).toHaveCount(0);
+  const builderCard = await proof.locator('.language-proof').boundingBox();
+  const builderPanel = await proof.locator('.proof-analysis').boundingBox();
+
+  await proof.getByRole('button', { name: 'Expresión regular', exact: true }).click();
+  await expect(proof.locator('.regex-help')).toContainText('a+b unión');
+  await expect(proof.locator('.regex-help')).toContainText('ε cadena vacía');
+  const regexCard = await proof.locator('.language-proof').boundingBox();
+  const regexPanel = await proof.locator('.proof-analysis').boundingBox();
+  expect(builderCard?.height).toBeCloseTo(regexCard!.height, 1);
+  expect(builderPanel?.width).toBeCloseTo(regexPanel!.width, 1);
+  expect(builderPanel?.height).toBeCloseTo(regexPanel!.height, 1);
+
+  await proof.getByRole('button', { name: 'Constructor', exact: true }).click();
+  await proof.getByRole('button', { name: 'Comprobar', exact: true }).click();
+  await expect(proof.getByText('Coinciden', { exact: true })).toBeVisible();
 
   await page.locator('#simulation-toggle').click();
   for (const model of ['AFN', 'Pila', 'Turing']) {

@@ -271,7 +271,7 @@ El diagrama es operativo y conserva representación textual equivalente.
 - Los cinco modelos comparten los controles de reproducción. «Anterior» y «Siguiente» flanquean el botón central de reproducción y pausa como controles compactos solo de icono que conservan su nombre accesible y descripción emergente.
 - «Historial» reúne las explicaciones de todos los pasos calculados en grupos de 50. El paso actual se resalta con `aria-current="step"`. Elegir otro paso pausa la reproducción y restaura la configuración. El resultado, la validación y el motivo de inconclusión permanecen visibles.
 - El botón compacto de «Historial» en los autómatas muestra solo el icono sin borde sobre la franja de ejecución, revela un fondo azul claro al pasar el puntero y va después de la entrada o la cinta, antes del separador de estado o de ramas. Hasta 940px se sitúa a la derecha del resumen del paso.
-- «Historial», «Ver fundamento» y «Entender este modelo» abren ventanas sin bloquear el lienzo ni el reproductor. El encabezado permite arrastrarlas o moverlas con las flechas. El contenido se desplaza por separado. Esc devuelve el foco al botón de apertura.
+- «Historial» y «Entender este modelo» abren ventanas sin bloquear el lienzo ni el reproductor. El encabezado permite arrastrarlas o moverlas con las flechas. El contenido se desplaza por separado. Esc devuelve el foco al botón de apertura.
 - El ajuste manual de vista dura (240ms); recentrar un estado activo es inmediato. El movimiento reducido interrumpe también un ajuste ya iniciado.
 - El inspector entra en (220ms), con escala (0.94 → 1.01 → 1), y sale en (140ms), con escala final (0.97), desde el borde orientado al objeto o botón que lo abre. El cierre retira la interacción y la exposición accesible inmediatamente; el teclado y el movimiento reducido evitan la animación.
 - Cambiar el objeto inspeccionado acompaña el contenido con una aparición de (160ms); escribir conserva los campos. Avisos y validación usan (160ms) y un desplazamiento de (3px).
@@ -286,12 +286,11 @@ Abajo a la izquierda se muestra el nombre de la gramática y arriba a la izquier
 
 ### Language proof
 
-La comprobación es directa y el fundamento permanece bajo demanda.
+La comprobación es directa y mantiene una altura uniforme entre modos.
 
-- «Constructor» ofrece una sola condición y actualiza la descripción del lenguaje. «Expresión regular» permite escribir o usar el teclado de símbolos y señala los errores junto al fragmento.
-- El resultado se muestra junto a los controles en escritorio y debajo en pantallas de hasta 1080px. «Coinciden», «No coinciden» y «Sin concluir» mantienen etiquetas explícitas. «Ver fundamento» reúne la justificación y, al comprobar la equivalencia, la tabla de parejas alcanzables.
+- «Constructor» ofrece una sola condición y muestra directamente la notación formal del lenguaje. «Expresión regular» permite escribir o usar el teclado de símbolos, acompaña una leyenda breve de los operadores y señala los errores junto al fragmento.
+- «Constructor» y «Expresión regular» comparten la misma altura de tarjeta y el mismo tamaño en el panel lateral de análisis (junto a los controles en escritorio y debajo en pantallas de hasta 1080px). «Coinciden», «No coinciden» y «Sin concluir» mantienen etiquetas explícitas.
 - Un contraejemplo muestra la cadena mínima, la aceptación de cada lado y recorridos sincronizados.
-- Las configuraciones generales usan identificadores estables y una tabla consultable.
 - El trabajo permanece durante la sesión sin alterar los enlaces ni los borradores. Mover o renombrar estados lo conserva. Editar el significado matemático lo invalida. La opción solo aparece en AFD y AFN.
 
 ## Do's and Don'ts

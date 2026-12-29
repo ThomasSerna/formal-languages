@@ -55,7 +55,7 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 
 Los estados admiten Tab, Enter/Espacio y las flechas del teclado. El formulario permite crear también autolazos. En pila, inspecciona cada rama por separado: estado, pila y posición de entrada no se comparten entre ramas.
 
-**Historial** muestra cada paso con su explicación y resalta el actual. Seleccionar un paso pausa la reproducción y recupera la configuración de ese momento. Las ejecuciones largas se organizan en grupos de 50 pasos. Puedes mover las ventanas de **Historial**, **Ver fundamento** y **Entender este modelo** arrastrando el encabezado o con las flechas del teclado cuando el encabezado tiene el foco. **Esc** cierra la ventana.
+**Historial** muestra cada paso con su explicación y resalta el actual. Seleccionar un paso pausa la reproducción y recupera la configuración de ese momento. Las ejecuciones largas se organizan en grupos de 50 pasos. Puedes mover las ventanas de **Historial** y **Entender este modelo** arrastrando el encabezado o con las flechas del teclado cuando el encabezado tiene el foco. **Esc** cierra la ventana.
 
 En Turing, el historial restaura la cinta y la posición del cabezal. El selector **Grafo | Tabla** alterna entre el diagrama de estados y la tabla de transición `δ(p, a)` sin interrumpir la ejecución.
 
@@ -77,7 +77,7 @@ El contenido se codifica en binario, se comprime con DEFLATE y se escribe en Bas
 
 El **Constructor** expresa una condición sobre el alfabeto del autómata: cantidad de un símbolo o longitud con determinado resto, o una palabra al principio, al final o en cualquier posición. **Expresión regular** admite unión `+`, concatenación implícita, estrella `*`, paréntesis, `ε` y `∅`; `\` escapa los símbolos reservados y los espacios literales. Un campo vacío queda pendiente.
 
-**Comprobar** compara todas las configuraciones alcanzables de ambos lenguajes. **Coinciden** certifica igualdad; **No coinciden** muestra una cadena mínima que los distingue y sus recorridos; **Sin concluir** indica que el cálculo alcanzó un límite. **Ver fundamento** conserva la justificación matemática y la relación de parejas bajo demanda. Probar unas cuantas cadenas no certifica equivalencia.
+**Comprobar** compara todas las configuraciones alcanzables de ambos lenguajes. **Coinciden** certifica igualdad; **No coinciden** muestra una cadena mínima que los distingue y sus recorridos; **Sin concluir** indica que el cálculo alcanzó un límite. Probar unas cuantas cadenas no certifica equivalencia.
 
 El trabajo se conserva durante la sesión al cambiar de panel o modelo. Mover o renombrar estados conserva la comprobación; cambiar reglas, alfabeto o roles iniciales y finales la invalida. Esta opción aparece únicamente en AFD y AFN.
 
