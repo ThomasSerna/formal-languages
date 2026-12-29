@@ -134,3 +134,51 @@ test('editar un modelo, recargar el borrador y abrir un enlace compartido', asyn
   await expect(page.locator('.graph-watermark')).toHaveText('Modelo deploy');
   expect(errors).toEqual([]);
 });
+
+test('avisos separados de la barra superior y acciones de eliminación en el inspector', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto('lab');
+  await page.locator('.model-nav').getByRole('button', { name: /^Pila\b/ }).click();
+
+  await page.locator('.file-menu > summary').click();
+  await page.getByRole('button', { name: 'Cargar ejemplo', exact: true }).click();
+  const banner = page.locator('.replace-confirm');
+  await expect(banner).toBeVisible();
+  const clearance = await page.evaluate(() => {
+    const nav = document.querySelector('.liquid-navbar-shell')!.getBoundingClientRect();
+    const zoom = document.querySelector('.react-flow__controls')!.getBoundingClientRect();
+    const confirm = document.querySelector('.replace-confirm')!.getBoundingClientRect();
+    return { fromNav: confirm.top - nav.bottom, fromZoom: confirm.top - zoom.bottom };
+  });
+  expect(clearance.fromNav).toBeGreaterThanOrEqual(8);
+  expect(clearance.fromZoom).toBeGreaterThanOrEqual(8);
+  await banner.getByRole('button', { name: 'Cancelar', exact: true }).click();
+
+  const transitionsBefore = await page.locator('.automaton-transition__label').count();
+  await page.locator('.automaton-transition__label').first().click();
+  const row = page.locator('.inspector-transition-actions');
+  await expect(row).toBeVisible();
+  const rowLayout = await row.evaluate(el => {
+    const buttons = Array.from(el.querySelectorAll('button')).map(button => {
+      const rect = button.getBoundingClientRect();
+      return { y: rect.y, height: rect.height, width: rect.width };
+    });
+    return {
+      count: buttons.length,
+      sameRow: buttons.length === 3 && buttons.every(b => Math.abs(b.y - buttons[0].y) <= 2),
+      overflows: el.scrollWidth > el.clientWidth + 1,
+    };
+  });
+  expect(rowLayout).toEqual({ count: 3, sameRow: true, overflows: false });
+
+  await row.getByRole('button', { name: 'Eliminar transición', exact: true }).click();
+  await expect(page.locator('.automaton-transition__label')).toHaveCount(transitionsBefore - 1);
+
+  const statesBefore = await page.locator('.react-flow__node-state').count();
+  await page.locator('.react-flow__node-state').first().click();
+  const deleteState = page.getByRole('button', { name: 'Eliminar estado y sus conexiones', exact: true });
+  await expect(deleteState).toBeVisible();
+  await deleteState.click();
+  await expect(page.locator('.react-flow__node-state')).toHaveCount(statesBefore - 1);
+  expect(errors).toEqual([]);
+});

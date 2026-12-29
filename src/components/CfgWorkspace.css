@@ -23,7 +23,7 @@
 
 .cfg-notice {
   position: absolute;
-  top: 68px;
+  top: 72px;
   left: 16px;
   right: 16px;
   z-index: 32;
@@ -708,7 +708,7 @@
     justify-content: space-between;
   }
   .cfg-notice {
-    top: 58px;
+    top: 72px;
     left: 12px;
     right: 12px;
   }
@@ -719,6 +719,9 @@
     top: 62px;
     left: 12px;
     max-width: calc(100% - 24px);
+  }
+  .cfg-notice {
+    top: 118px;
   }
 }
 
@@ -824,7 +827,7 @@
   .cfg-test { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
   .cfg-tree-compare-grid { grid-template-columns: minmax(0, 1fr); }
   .cfg-test .cfg-tree-frame, .sheet .cfg-tree-frame { --node: 44px; }
-  .cfg-notice { top: 54px; left: 8px; right: 8px; padding: 10px 12px; }
+  .cfg-notice { top: 114px; left: 8px; right: 8px; padding: 10px 12px; }
 }
 
 @media (max-width: 365px) {

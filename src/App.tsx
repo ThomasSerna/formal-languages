@@ -451,8 +451,8 @@ export default function App() {
                     <summary>Compartir y cargar<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
                     <div className="file-menu-actions">
                       <LinkActions shared={shared} onAction={handleLinkAction} />
-                      <button onClick={() => setConfirmReplace('example')}>Cargar ejemplo</button>
-                      <button onClick={() => setConfirmReplace('blank')}>Crear desde cero</button>
+                      <button onClick={() => { setNotice(''); setConfirmReplace('example'); }}>Cargar ejemplo</button>
+                      <button onClick={() => { setNotice(''); setConfirmReplace('blank'); }}>Crear desde cero</button>
                     </div>
                   </details>
                 </div>

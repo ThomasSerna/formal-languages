@@ -366,13 +366,13 @@
 
 @media (max-width: 760px) {
   .tm-table-stage {
-    padding-top: 106px;
+    padding-top: 116px;
   }
 }
 
 @media (max-width: 600px) {
   .tm-table-stage {
-    padding: 102px 8px 86px;
+    padding: 108px 8px 86px;
   }
 
   .tm-table-meta {
