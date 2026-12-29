@@ -1,14 +1,14 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { LIMITS, type Machine, type TmMachine } from './domain';
-import { CFG_PRESETS, createBlankMachine, EXAMPLES } from './examples';
+import { CFG_PRESETS, createBlankMachine, EXAMPLES, MACHINE_PRESETS } from './examples';
 import { packModel } from './modelBytes';
 import { createModelLink, INVALID_LINK, readModelLink } from './share';
 import { MAX_MODEL_BYTES } from './storage';
 
 const origin = 'https://thomasserna.github.io';
 const linkFor = (machine: Machine) => createModelLink(machine, origin);
-const examples = [...Object.values(EXAMPLES), ...CFG_PRESETS.slice(1).map(preset => preset.machine)];
+const examples = Object.values(MACHINE_PRESETS).flat().map(preset => preset.machine);
 
 describe('enlaces de modelos', () => {
   it('lee enlaces de la versión 1 aunque cambie el codificador', async () => {
