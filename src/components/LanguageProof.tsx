@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FiniteMachine } from '../domain';
 import { LIMITS } from '../domain';
 import { compareLanguage, semanticKey } from '../languages';
-import type { Certificate, ComparisonResult, LanguageSpec } from '../languages';
-import FloatingPanel from './FloatingPanel';
+import type { ComparisonResult, LanguageSpec } from '../languages';
 import './LanguageProof.css';
 
 export type ProofActivity = { kind: 'dfa' | 'nfa'; key: string; states: string[]; transitionIds: string[]; step: number };
@@ -27,7 +26,6 @@ export default function LanguageProof({ machine, active, visible, onHighlight, o
   const [traceIndex, setTraceIndex] = useState(0);
   const resultRef = useRef<HTMLDivElement>(null);
   const result = comparison?.key === key ? comparison.result : null;
-  const certificate = result?.status === 'equivalent' ? result.certificate : null;
 
   function invalidate() {
     request.current?.abort(); request.current = null;
@@ -53,15 +51,9 @@ export default function LanguageProof({ machine, active, visible, onHighlight, o
     : condition === 'count' ? { kind: 'count', symbol, modulus, remainder }
       : condition === 'length' ? { kind: 'length', modulus, remainder }
         : { kind: condition, word };
-  const parity = remainder === 0 ? 'par' : 'impar';
-  const description = condition === 'count' || condition === 'length'
-    ? modulus === 2
-      ? condition === 'count' ? `Cantidad ${parity} de «${symbol || '…'}»` : `Longitud ${parity}`
-      : `${condition === 'count' ? `Cantidad de «${symbol || '…'}»` : 'Longitud'} con resto ${remainder} al dividir entre ${modulus}`
-    : `${conditionNames[condition]} «${word || '…'}»`;
-  const notation = mode === 'regex' ? source || '…'
-    : condition === 'count' || condition === 'length' ? `L = {w ∈ Σ* | ${condition === 'count' ? `#${symbol || '…'}(w)` : '|w|'} ≡ ${remainder} (mod ${modulus})}`
-      : condition === 'prefix' ? `L = {${word || 'u'}}Σ*` : condition === 'suffix' ? `L = Σ*{${word || 'u'}}` : `L = Σ*{${word || 'u'}}Σ*`;
+  const notation = condition === 'count' || condition === 'length'
+    ? `L = {w ∈ Σ* | ${condition === 'count' ? `#${symbol || '…'}(w)` : '|w|'} ≡ ${remainder} (mod ${modulus})}`
+    : condition === 'prefix' ? `L = {${word || 'u'}}Σ*` : condition === 'suffix' ? `L = Σ*{${word || 'u'}}` : `L = Σ*{${word || 'u'}}Σ*`;
 
   async function compare() {
     request.current?.abort();
@@ -95,8 +87,13 @@ export default function LanguageProof({ machine, active, visible, onHighlight, o
       <div className="proof-actions"><button className="primary" disabled={checking || (mode === 'regex' && !source.trim())} type="submit">{checking ? 'Comprobando…' : 'Comprobar'}</button>{checking && <button type="button" onClick={() => { request.current?.abort(); request.current = null; setChecking(false); setComparison({ key, result: { status: 'inconclusive', message: 'Cálculo cancelado. La comparación sigue pendiente.' } }); }}>Cancelar cálculo</button>}</div>
     </form>
     <div className="proof-analysis">
-      {mode === 'regex' && <small className="regex-help" id={`${machine.kind}-regex-help`}>+ unión · ab concatenación · * repetición · \ literal</small>}
-      {mode === 'builder' && !result && <div className="language-summary"><span>{description}</span><code>{notation}</code></div>}
+      {mode === 'regex' ? (
+        <p className="regex-help" id={`${machine.kind}-regex-help`}>
+          <span><code>a+b</code> unión</span> · <span><code>ab</code> concatenación</span> · <span><code>a*</code> 0 o más</span> · <span><code>()</code> agrupación</span> · <span><code>ε</code> cadena vacía</span> · <span><code>∅</code> lenguaje vacío</span> · <span><code>\</code> símbolo literal</span>
+        </p>
+      ) : (
+        <code className="language-notation">{notation}</code>
+      )}
       {result && <div ref={resultRef} className={`comparison-status result-${result.status}`} role={result.status === 'invalid' ? 'alert' : 'status'} id={`${machine.kind}-language-error`}>
         <strong>{result.status === 'equivalent' ? 'Coinciden' : result.status === 'different' ? 'No coinciden' : result.status === 'invalid' ? 'Revisar lenguaje o modelo' : 'Sin concluir'}</strong>
         {(result.status === 'invalid' || result.status === 'inconclusive') && <p>{result.message}</p>}
@@ -109,49 +106,6 @@ export default function LanguageProof({ machine, active, visible, onHighlight, o
         <div className="proof-trace"><button type="button" disabled={!traceIndex} onClick={() => setTraceIndex(traceIndex - 1)} aria-label="Anterior en el contraejemplo">Anterior</button><span>Paso {traceIndex} de {result.trace.length - 1} · {result.trace[traceIndex]?.symbol ?? 'ε'}<br /><code>{stateSet(result.trace[traceIndex]?.states ?? [])} ↔ {result.trace[traceIndex]?.referenceLabel}</code></span><button type="button" disabled={traceIndex === result.trace.length - 1} onClick={() => setTraceIndex(traceIndex + 1)} aria-label="Siguiente en el contraejemplo">Siguiente</button></div>
         {Array.from(result.word).length <= LIMITS.input ? <button type="button" onClick={() => onTryWord(result.word)}>Probar esta cadena</button> : <p>El recorrido completo está disponible aquí; la cadena supera los {LIMITS.input} símbolos del simulador.</p>}
       </div>}
-      <FloatingPanel title="Fundamento" label="Ver fundamento" icon="M14 3H5v18h14V8l-5-5Zm0 0v5h5M9 12h6m-6 4h4">
-        {mode === 'builder' && result && <code>{notation}</code>}
-        <p>La relación R incluye la pareja inicial de configuraciones y se conserva al leer el mismo símbolo en ambos autómatas. Por inducción sobre la longitud, toda cadena lleva a una pareja de R.</p>
-        <p>Si en cada pareja ambos aceptan o ambos rechazan, los lenguajes coinciden. Si solo uno acepta, la cadena leída es un contraejemplo.</p>
-        {certificate && <CertificateTable certificate={certificate} stateSet={stateSet} />}
-      </FloatingPanel>
     </div>
   </section>;
-}
-
-function CertificateTable({ certificate, stateSet }: { certificate: Certificate; stateSet: (ids: string[]) => string }) {
-  const [page, setPage] = useState(0);
-  const { alphabet, pairs } = certificate;
-  const pageSize = 50;
-  const start = page * pageSize;
-  const pages = Math.ceil(pairs.length / pageSize);
-  return <>
-    <div className="proof-reference" tabIndex={0} role="region" aria-label="Parejas alcanzables">
-      <table>
-        <caption>Relación R y transiciones del lenguaje</caption>
-        <thead>
-          <tr>
-            <th>Pareja</th><th>Autómata</th><th>Lenguaje</th><th>Aceptación</th>
-            {alphabet.map(letter => <th key={letter}>{letter}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {pairs.slice(start, start + pageSize).map((item, offset) => (
-            <tr key={start + offset}>
-              <th scope="row">{start + offset + 1}</th>
-              <td>{stateSet(item.left)}</td>
-              <td>{item.rightLabel}</td>
-              <td>{item.acceptsRight ? 'Sí' : 'No'}</td>
-              {alphabet.map(letter => <td key={letter}>{item.successors[letter] + 1}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    {pages > 1 && <div className="proof-actions">
-      <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Parejas anteriores</button>
-      <span>Página {page + 1} de {pages}</span>
-      <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Parejas siguientes</button>
-    </div>}
-  </>;
 }
