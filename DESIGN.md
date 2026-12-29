@@ -220,7 +220,7 @@ Controles con texto explícito y jerarquía contenida.
 
 - Las acciones principales como «Reproducir» y «Comprobar» usan blanco sobre azul. Los controles flotantes del lienzo tienen fondo blanco translúcido.
 - **Neutral:** papel, tinta y borde de control; altura mínima general de (40px).
-- **Text:** fondo y borde transparentes para acciones auxiliares. El peligro se comunica mediante rojo y texto.
+- **Text:** fondo y borde transparentes para acciones auxiliares. El peligro se comunica en rojo (con texto o con el símbolo de borrado y nombre accesible) y revela un fondo y borde rosados suaves al pasar el puntero.
 - El foco visible general usa un contorno de 3px y una separación de 3px. Los controles inactivos cambian texto, fondo, borde y cursor.
 - **Motion:** fondo y borde cambian en (140ms). La preferencia de movimiento reducido elimina la transición.
 
@@ -253,8 +253,8 @@ Unidades estables de notación.
 Referencias claras, con borde y sin sombra.
 
 - La demostración, la definición formal y la explicación del modelo usan la misma barra de apertura que la simulación, con regiones etiquetadas y contenido oculto conservado en el DOM.
-- Avisos y validación mantienen texto y acciones explícitos; los errores del modelo están en la bandeja de simulación.
-- El inspector preserva campos estables al escribir y redimensionar, sin ayudas ni definición repetidas. Los roles del estado usan botones con icono, etiqueta y `aria-pressed`.
+- Avisos y validación mantienen texto y acciones explícitos; los avisos flotantes conservan separación bajo la barra superior y los controles de vista en todos los anchos, y los errores del modelo están en la bandeja de simulación.
+- El inspector preserva campos estables al escribir y redimensionar, sin ayudas ni definición repetidas. Los roles del estado usan botones con icono, etiqueta y `aria-pressed`; al editar una transición, «Guardar transición», «Cancelar» y el botón de borrado comparten un mismo renglón.
 
 ### Graph and simulation
 

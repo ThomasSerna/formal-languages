@@ -15,9 +15,9 @@ interface Props {
   onClose: () => void;
 }
 
-function TransitionForm({ machine, transition, initialFrom, initialTo, initialRead, onSave, onCancel }: {
+function TransitionForm({ machine, transition, initialFrom, initialTo, initialRead, onSave, onCancel, onDelete }: {
   machine: Machine; transition?: Transition; initialFrom?: string; initialTo?: string; initialRead?: string;
-  onSave: (transition: Transition) => void; onCancel: () => void;
+  onSave: (transition: Transition) => void; onCancel: () => void; onDelete?: () => void;
 }) {
   const [from, setFrom] = useState(transition?.from ?? initialFrom ?? machine.states[0]?.id ?? '');
   const [to, setTo] = useState(transition?.to ?? initialTo ?? machine.states[1]?.id ?? machine.states[0]?.id ?? '');
@@ -79,7 +79,23 @@ function TransitionForm({ machine, transition, initialFrom, initialTo, initialRe
       <label>Mueve<select aria-label="Mueve" value={move} onChange={event => setMove(event.target.value as 'L' | 'R')}><option value="R">R · derecha</option><option value="L">L · izquierda</option></select></label>
     </div>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="button-row"><button className="primary" type="submit">{transition ? 'Guardar transición' : 'Crear transición'}</button><button type="button" onClick={onCancel}>Cancelar</button></div>
+    <div className={`button-row${onDelete ? ' inspector-transition-actions' : ''}`}>
+      <button className="primary" type="submit">{transition ? 'Guardar transición' : 'Crear transición'}</button>
+      <button type="button" onClick={onCancel}>Cancelar</button>
+      {onDelete && (
+        <button
+          type="button"
+          className="danger subtle icon-only"
+          aria-label="Eliminar transición"
+          title="Eliminar transición"
+          onClick={onDelete}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m5 5v6m4-6v6" />
+          </svg>
+        </button>
+      )}
+    </div>
   </form>;
 }
 
@@ -93,7 +109,9 @@ function StateProperties({ machine, state, onChange, onDelete }: {machine: Machi
       <button type="button" aria-pressed={final} onClick={() => onChange({ ...machine, acceptingStateIds: !final ? machine.kind === 'tm' ? [state.id] : [...machine.acceptingStateIds, state.id] : machine.acceptingStateIds.filter(id => id !== state.id) })}><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /><circle cx="10" cy="10" r="5" /></svg>Aceptación</button>
       {machine.kind === 'tm' && <button type="button" aria-pressed={machine.rejectStateId === state.id} onClick={() => onChange({ ...machine, rejectStateId: machine.rejectStateId === state.id ? '' : state.id })}><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /><path d="m7 7 6 6m0-6-6 6" /></svg>Rechazo</button>}
     </div>
-    <button className="danger subtle" onClick={() => { onChange({ ...machine, states: machine.states.filter(item => item.id !== state.id), transitions: machine.transitions.filter(rule => rule.from !== state.id && rule.to !== state.id), initialStateIds: machine.initialStateIds.filter(id => id !== state.id), acceptingStateIds: machine.acceptingStateIds.filter(id => id !== state.id), ...(machine.kind === 'tm' && machine.rejectStateId === state.id ? { rejectStateId: '' } : {}) } as Machine); onDelete(); }}>Eliminar estado y sus conexiones</button>
+    <div className="inspector-delete-row">
+      <button type="button" className="danger subtle inspector-delete-state" onClick={() => { onChange({ ...machine, states: machine.states.filter(item => item.id !== state.id), transitions: machine.transitions.filter(rule => rule.from !== state.id && rule.to !== state.id), initialStateIds: machine.initialStateIds.filter(id => id !== state.id), acceptingStateIds: machine.acceptingStateIds.filter(id => id !== state.id), ...(machine.kind === 'tm' && machine.rejectStateId === state.id ? { rejectStateId: '' } : {}) } as Machine); onDelete(); }}>Eliminar estado y sus conexiones</button>
+    </div>
   </div>;
 }
 
@@ -121,8 +139,17 @@ export default function Inspector(props: Props) {
     </div>
     <div ref={body} className="inspector-body">
       {editingTransition ? <>
-        <TransitionForm key={`${machine.kind}-${transition?.id ?? 'new'}-${props.connection?.from ?? ''}-${props.connection?.to ?? ''}-${props.connection?.read ?? ''}`} machine={machine} transition={transition} initialFrom={props.connection?.from ?? selectedStateId ?? undefined} initialTo={props.connection?.to} initialRead={props.connection?.read} onCancel={() => { props.onSelectTransition(null); props.onCancelTransition(); props.onClose(); }} onSave={rule => { onChange({ ...machine, transitions: transition ? machine.transitions.map(item => item.id === rule.id ? rule : item) : [...machine.transitions, rule] } as Machine); props.onCancelTransition(); props.onSelectTransition(rule.id); }} />
-        {transition && <button className="danger subtle" onClick={() => { onChange({ ...machine, transitions: machine.transitions.filter(rule => rule.id !== transition.id) } as Machine); props.onSelectTransition(null); props.onClose(); }}>Eliminar transición</button>}
+        <TransitionForm
+          key={`${machine.kind}-${transition?.id ?? 'new'}-${props.connection?.from ?? ''}-${props.connection?.to ?? ''}-${props.connection?.read ?? ''}`}
+          machine={machine}
+          transition={transition}
+          initialFrom={props.connection?.from ?? selectedStateId ?? undefined}
+          initialTo={props.connection?.to}
+          initialRead={props.connection?.read}
+          onCancel={() => { props.onSelectTransition(null); props.onCancelTransition(); props.onClose(); }}
+          onSave={rule => { onChange({ ...machine, transitions: transition ? machine.transitions.map(item => item.id === rule.id ? rule : item) : [...machine.transitions, rule] } as Machine); props.onCancelTransition(); props.onSelectTransition(rule.id); }}
+          onDelete={transition ? () => { onChange({ ...machine, transitions: machine.transitions.filter(rule => rule.id !== transition.id) } as Machine); props.onSelectTransition(null); props.onClose(); } : undefined}
+        />
       </> : state ? <>
         <StateProperties machine={machine} state={state} onChange={onChange} onDelete={() => { props.onSelectState(null); props.onClose(); }} />
       </> : <>
