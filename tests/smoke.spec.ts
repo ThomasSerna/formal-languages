@@ -299,3 +299,73 @@ test('los paneles inferiores mantienen una altura uniforme en todos los modelos'
 
   expect(errors).toEqual([]);
 });
+
+test('los paneles compatibles permanecen abiertos al cambiar entre autómatas y GLC', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto('lab');
+
+  const nav = (model: RegExp) => page.locator('.model-nav').getByRole('button', { name: model });
+
+  // Probar cadena permanece abierto al recorrer todos los modelos, incluido GLC, y al volver.
+  await page.locator('#simulation-toggle').click();
+  await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'true');
+
+  for (const model of [/^AFN\b/, /^Pila\b/, /^Turing\b/]) {
+    await nav(model).click();
+    await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#simulation-content')).toBeVisible();
+  }
+
+  await nav(/^GLC\b/).click();
+  await expect(page.locator('.model-nav')).toHaveAttribute('data-model', 'cfg');
+  await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#simulation-content')).toBeVisible();
+  await expect(page.locator('#simulation-content .run-status')).toHaveText('Pertenece a L(G)');
+  await expect(page.locator('#cfg-rules')).toBeVisible();
+  await page.getByRole('button', { name: 'Paso siguiente' }).click();
+  await expect(page.locator('#simulation-content .cfg-guided-word code')).toHaveText('aSb');
+
+  // Volver de GLC a un autómata y regresar a GLC mantiene el panel abierto y operativo.
+  await nav(/^AFD\b/).click();
+  await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#simulation-content .simulator-dfa')).toBeVisible();
+  await page.getByRole('button', { name: 'Paso siguiente', exact: true }).click();
+  await expect(page.locator('.step-count strong')).toHaveText('1');
+
+  await nav(/^GLC\b/).click();
+  await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#simulation-content .cfg-test')).toBeVisible();
+
+  // Definición formal también permanece abierto entre autómatas y GLC.
+  await nav(/^AFN\b/).click();
+  await page.locator('#formal-toggle').click();
+  await expect(page.locator('#formal-content')).toBeVisible();
+
+  await nav(/^GLC\b/).click();
+  await expect(page.locator('#formal-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#formal-content')).toBeVisible();
+  await expect(page.locator('#formal-content .formula')).toHaveText('G = (N, Σ, P, S)');
+
+  await nav(/^AFD\b/).click();
+  await expect(page.locator('#formal-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#formal-content')).toBeVisible();
+  await expect(page.locator('#formal-content .formula')).toContainText('M = (Q, Σ, δ');
+
+  // Comprobar lenguaje se conserva entre AFD y AFN, pero se cierra al pasar a GLC.
+  await page.locator('#proof-toggle').click();
+  await nav(/^AFN\b/).click();
+  await expect(page.locator('#proof-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#proof-content')).toBeVisible();
+
+  await nav(/^GLC\b/).click();
+  await expect(page.locator('#proof-toggle')).toHaveCount(0);
+  await expect(page.locator('#proof-content')).toBeHidden();
+  await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#formal-toggle')).toHaveAttribute('aria-expanded', 'false');
+
+  await nav(/^AFD\b/).click();
+  await expect(page.locator('#proof-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#proof-content')).toBeHidden();
+
+  expect(errors).toEqual([]);
+});

@@ -195,7 +195,6 @@ export default function App() {
     if (shared && next !== kind && view === 'lab') clearModelLink();
     reset(); closeInspector(); setKind(next); setConfirmReplace(null); setNotice('');
     if (next !== 'dfa' && next !== 'nfa' && activePanel === 'proof') setActivePanel(null);
-    if (next === 'cfg' && kind !== 'cfg') setActivePanel(null);
   }
   function replaceMachine(action: PendingReplace) {
     if (kind === 'tm') tmViewportRef.current = null;
