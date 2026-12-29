@@ -58,6 +58,23 @@ test('los cuatro autómatas simulan, comprueban lenguaje y alternan la tabla de 
   expect(builderCard?.height).toBeCloseTo(regexCard!.height, 1);
   expect(builderPanel?.width).toBeCloseTo(regexPanel!.width, 1);
   expect(builderPanel?.height).toBeCloseTo(regexPanel!.height, 1);
+  expect(regexPanel!.width).toBeLessThanOrEqual(445);
+
+  const unionHelp = proof.locator('.regex-help-item', { hasText: 'a+b unión' });
+  await unionHelp.hover();
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('0+1');
+  await expect(tooltip).toContainText('Acepta solo las cadenas 0 o 1.');
+  const tooltipBox = await tooltip.boundingBox();
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(0);
+
+  await proof.locator('.regex-help-item', { hasText: 'ε cadena vacía' }).hover();
+  await expect(tooltip).toContainText('ε+0');
+  await expect(tooltip).toContainText('Acepta la cadena vacía ε o la cadena 0.');
+
+  await proof.getByPlaceholder('(0+1)*01').hover();
+  await expect(tooltip).toHaveCount(0);
 
   await proof.getByRole('button', { name: 'Constructor', exact: true }).click();
   await proof.getByRole('button', { name: 'Comprobar', exact: true }).click();
