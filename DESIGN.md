@@ -289,7 +289,8 @@ Abajo a la izquierda se muestra el nombre de la gramática y arriba a la izquier
 La comprobación es directa y mantiene una altura uniforme entre modos.
 
 - «Constructor» ofrece una sola condición y muestra directamente la notación formal del lenguaje. «Expresión regular» permite escribir o usar el teclado de símbolos, acompaña una leyenda breve de los operadores y señala los errores junto al fragmento.
-- «Constructor» y «Expresión regular» comparten la misma altura de tarjeta y el mismo tamaño en el panel lateral de análisis (junto a los controles en escritorio y debajo en pantallas de hasta 1080px). «Coinciden», «No coinciden» y «Sin concluir» mantienen etiquetas explícitas.
+- Al situar el puntero o el foco de teclado sobre cada operador de la leyenda se abre un mensaje emergente breve con su uso, un ejemplo y su significado, que desaparece al retirar el puntero o el foco.
+- «Constructor» y «Expresión regular» comparten la misma altura de tarjeta y el mismo tamaño en el panel lateral de análisis (junto a los controles en escritorio, con ancho contenido de hasta 440px, y debajo en pantallas de hasta 1080px). «Coinciden», «No coinciden» y «Sin concluir» mantienen etiquetas explícitas.
 - Un contraejemplo muestra la cadena mínima, la aceptación de cada lado y recorridos sincronizados.
 - El trabajo permanece durante la sesión sin alterar los enlaces ni los borradores. Mover o renombrar estados lo conserva. Editar el significado matemático lo invalida. La opción solo aparece en AFD y AFN.
 
