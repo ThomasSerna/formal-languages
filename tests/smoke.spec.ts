@@ -199,3 +199,41 @@ test('avisos separados de la barra superior y acciones de eliminación en el ins
   await expect(page.locator('.react-flow__node-state')).toHaveCount(statesBefore - 1);
   expect(errors).toEqual([]);
 });
+
+test('los paneles inferiores mantienen una altura uniforme en todos los modelos', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto('lab');
+
+  await page.locator('#proof-toggle').click();
+  const referenceHeight = (await page.locator('#proof-content').boundingBox())!.height;
+  expect(referenceHeight).toBeGreaterThan(0);
+
+  const models: Array<{ label: RegExp; panels: Array<'simulation' | 'proof' | 'formal'> }> = [
+    { label: /^AFD\b/, panels: ['proof', 'simulation', 'formal'] },
+    { label: /^AFN\b/, panels: ['proof', 'simulation', 'formal'] },
+    { label: /^Pila\b/, panels: ['simulation', 'formal'] },
+    { label: /^Turing\b/, panels: ['simulation', 'formal'] },
+    { label: /^GLC\b/, panels: ['simulation', 'formal'] },
+  ];
+
+  for (const model of models) {
+    await page.locator('.model-nav').getByRole('button', { name: model.label }).click();
+    for (const panel of model.panels) {
+      const toggle = page.locator(`#${panel}-toggle`);
+      if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+        await toggle.click();
+      }
+      const box = await page.locator(`#${panel}-content`).boundingBox();
+      expect(box?.height).toBeCloseTo(referenceHeight, 1);
+    }
+  }
+
+  // El panel de GLC tampoco cambia de altura si la cadena no pertenece al lenguaje.
+  await page.locator('#simulation-toggle').click();
+  await page.getByLabel('Cadena de entrada', { exact: true }).fill('aba');
+  await expect(page.locator('#simulation-content .run-status')).toHaveText('No pertenece a L(G)');
+  const rejectedCfgHeight = (await page.locator('#simulation-content').boundingBox())!.height;
+  expect(rejectedCfgHeight).toBeCloseTo(referenceHeight, 1);
+
+  expect(errors).toEqual([]);
+});
