@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LIMITS, nextId, type CfgMachine, type CfgProduction, type Machine } from '../domain';
 import {
@@ -7,7 +7,8 @@ import {
 } from '../cfg';
 import { CFG_PRESETS, createBlankMachine } from '../examples';
 import { symbolsFromField } from '../format';
-import { LinkActions, type LinkAction } from './ModelLinks';
+import type { LinkAction } from './ModelLinks';
+import ShareLoadMenu from './ShareLoadMenu';
 import Sheet from './Sheet';
 import CfgTree from './CfgTree';
 import CfgTreeCanvas from './CfgTreeCanvas';
@@ -163,7 +164,6 @@ function keepsTree(state: ManualDerivationState, next: CfgMachine) {
 }
 
 type Panel = 'grammar' | 'history';
-type MenuView = 'main' | 'examples';
 type Confirmation = { message: string; action: string; proceed: () => void };
 
 export default function CfgWorkspace({
@@ -172,18 +172,12 @@ export default function CfgWorkspace({
   const [history, setHistory] = useState(() => [createInitialManualState(machine)]);
   const [selectedId, setSelectedId] = useState<string | null>(history[0].root.id);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuView, setMenuView] = useState<MenuView>('main');
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [initialRule, setInitialRule] = useState('');
   const [preview, setPreview] = useState(0);
   const [resetCount, setResetCount] = useState(0);
   const canvas = useRef<HTMLDivElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
-  const fileMenuRef = useRef<HTMLDivElement>(null);
-  const fileTriggerRef = useRef<HTMLButtonElement>(null);
-  const examplesTriggerRef = useRef<HTMLButtonElement>(null);
-  const examplesBackRef = useRef<HTMLButtonElement>(null);
 
   const state = history[history.length - 1];
   const step = state.steps[state.steps.length - 1];
@@ -192,7 +186,6 @@ export default function CfgWorkspace({
   const complete = step.sentential.every(token => token.isTerminal);
   const issues = validateCfg(machine);
   const close = () => setPanel(null);
-  const closeMenu = () => { setMenuOpen(false); setMenuView('main'); };
 
   const restart = (next: CfgMachine) => {
     const initial = createInitialManualState(next);
@@ -202,26 +195,6 @@ export default function CfgWorkspace({
   };
 
   if (!keepsTree(state, machine)) restart(machine);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!fileMenuRef.current?.contains(event.target as Node)) closeMenu();
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu();
-      fileTriggerRef.current?.focus();
-    };
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
-      document.removeEventListener('keydown', handleKeyDown, true);
-    };
-  }, [menuOpen]);
 
   const edit = (next: CfgMachine) => {
     if (step.step && !keepsTree(state, next)) {
@@ -254,7 +227,6 @@ export default function CfgWorkspace({
   };
 
   const openEditor = (symbol?: string) => {
-    closeMenu();
     setInitialRule(symbol ? `${symbol} → ` : '');
     setPanel('grammar');
   };
@@ -282,7 +254,6 @@ export default function CfgWorkspace({
   };
 
   const showHistory = (index: number) => {
-    closeMenu();
     setPreview(index);
     setPanel('history');
   };
@@ -360,7 +331,6 @@ export default function CfgWorkspace({
               aria-label="Reiniciar árbol"
               title="Reiniciar árbol"
               onClick={() => {
-                closeMenu();
                 setConfirmation({ message: 'Se borrarán todos los pasos de esta derivación.', action: 'Reiniciar árbol', proceed: () => restart(machine) });
               }}
             >
@@ -375,88 +345,15 @@ export default function CfgWorkspace({
               <span className="cfg-label-compact" aria-hidden="true">Editar</span>
             </button>
 
-            <div
-              ref={fileMenuRef}
-              className="cfg-popover-wrap"
-            >
-              <button
-                ref={fileTriggerRef}
-                type="button"
-                className="cfg-pill-btn"
-                aria-expanded={menuOpen}
-                aria-haspopup="menu"
-                onClick={() => {
-                  if (menuOpen) closeMenu();
-                  else { setMenuView('main'); setMenuOpen(true); }
-                }}
-              >
-                Compartir y cargar
-                <svg className="cfg-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="m4 5.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-              {menuOpen && menuView === 'main' && (
-                <div className="cfg-popover-menu cfg-file-menu-actions" role="group" aria-label="Compartir y cargar">
-                  <LinkActions shared={shared} onAction={action => {
-                    closeMenu();
-                    fileTriggerRef.current?.focus();
-                    onLinkAction(action);
-                  }} />
-                  <button
-                    ref={examplesTriggerRef}
-                    type="button"
-                    className="cfg-submenu-trigger"
-                    onClick={event => {
-                      setMenuView('examples');
-                      if (event.detail === 0) requestAnimationFrame(() => examplesBackRef.current?.focus());
-                    }}
-                  >
-                    <span>Ejemplos</span>
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                      <path d="m5.5 4 3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  <button type="button" onClick={() => { closeMenu(); replace(createBlankMachine('cfg') as CfgMachine, ''); }}>Crear desde cero</button>
-                </div>
-              )}
-              {menuOpen && menuView === 'examples' && (
-                <div className="cfg-popover-menu cfg-examples-menu" role="group" aria-label="Ejemplos">
-                  <div className="cfg-submenu-header">
-                    <button
-                      ref={examplesBackRef}
-                      type="button"
-                      className="cfg-submenu-back"
-                      onClick={event => {
-                        setMenuView('main');
-                        if (event.detail === 0) requestAnimationFrame(() => examplesTriggerRef.current?.focus());
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                        <path d="m8.5 4-3 3 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      <span>Volver</span>
-                    </button>
-                    <span className="cfg-submenu-title">Ejemplos</span>
-                  </div>
-                  <hr />
-                  {CFG_PRESETS.map(preset => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={`cfg-example-item${machine.name === preset.machine.name ? ' is-current' : ''}`}
-                      aria-label={preset.label}
-                      onClick={() => {
-                        closeMenu();
-                        replace(structuredClone(preset.machine), preset.sampleInput);
-                      }}
-                    >
-                      <span>{preset.label}</span>
-                      <code>{preset.description}</code>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ShareLoadMenu
+              presets={CFG_PRESETS}
+              currentName={machine.name}
+              shared={shared}
+              onLinkAction={onLinkAction}
+              onSelectPreset={preset => replace(structuredClone(preset.machine), preset.sampleInput)}
+              onCreateBlank={() => replace(createBlankMachine('cfg') as CfgMachine, '')}
+              resetKey={`${panel ?? ''}:${Boolean(confirmation)}`}
+            />
           </div>
         </div>
       </div>

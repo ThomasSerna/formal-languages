@@ -235,7 +235,7 @@ Controles con texto explícito y jerarquía contenida.
 - La barra flotante reúne el enlace «Inicio» y los cinco modelos. El enlace muestra solo el ícono de una casa y conserva su nombre accesible. AFD, AFN, Pila, Turing y GLC tienen una descripción adicional para lectores de pantalla.
 - Entre la portada y el laboratorio, una cortina gris asciende y cubre la vista actual en 440 ms. Tras 40 ms de cobertura completa, sigue subiendo durante otros 440 ms para descubrir la nueva vista. Ambas páginas se mantienen fijas. La navegación con teclado, la preferencia de movimiento reducido y los navegadores sin View Transitions permiten el cambio inmediato.
 - La selección usa `aria-current` y un fondo azul claro que se desplaza entre las cinco columnas en 200ms. La preferencia de movimiento reducido elimina la transición.
-- Compartir y cargar agrupa «Compartir o cargar enlace», «Cargar ejemplo» (o «Ejemplos» en gramáticas) y «Crear desde cero». En una copia compartida también permite guardarla como borrador o cerrarla. Las acciones tienen una altura mínima de 44px. Escape cierra el menú o la ventana y devuelve el foco al control de origen.
+- Compartir y cargar agrupa «Compartir o cargar enlace», «Ejemplos» y «Crear desde cero». En una copia compartida también permite guardarla como borrador o cerrarla. Las acciones tienen una altura mínima de 44px. Escape cierra el menú o la ventana y devuelve el foco al control de origen.
 
 ### Chips / symbols
 

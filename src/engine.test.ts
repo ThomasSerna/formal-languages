@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LIMITS, type Machine, type MachineKind, type FiniteMachine, type PdaMachine, type TmMachine } from './domain'
 import { createRun, stepRun, validateInput, validateMachine, type Run } from './engine'
-import { createBlankMachine, EXAMPLES, EXAMPLE_INPUTS } from './examples'
+import { createBlankMachine, DFA_PRESETS, EXAMPLES, EXAMPLE_INPUTS, MACHINE_PRESETS, NFA_PRESETS, PDA_PRESETS, TM_PRESETS } from './examples'
 
 function finish(machine: Machine, input: string, maximum = 10_100): Run {
   let run = createRun(machine, input)
@@ -22,9 +22,19 @@ function draftWithStates(kind: 'pda' | 'tm'): Machine {
 }
 
 describe('ejemplos y aceptación formal', () => {
-  it.each(Object.keys(EXAMPLES) as MachineKind[])('%s tiene una definición válida', (kind) => {
+  it.each(Object.keys(EXAMPLES) as MachineKind[])('%s tiene una definición válida y 4 ejemplos completos', (kind) => {
     expect(validateMachine(EXAMPLES[kind])).toEqual([])
     expect(finish(EXAMPLES[kind], EXAMPLE_INPUTS[kind]).status).toBe('accepted')
+    const presets = MACHINE_PRESETS[kind]
+    expect(presets).toHaveLength(4)
+    expect(new Set(presets.map((preset) => preset.id)).size).toBe(4)
+    expect(new Set(presets.map((preset) => preset.machine.name)).size).toBe(4)
+    for (const preset of presets) {
+      expect(preset.machine.kind, preset.id).toBe(kind)
+      expect(validateMachine(preset.machine), `${kind}/${preset.id}`).toEqual([])
+      expect(validateInput(preset.machine, preset.sampleInput), `${kind}/${preset.id}`).toBeNull()
+      expect(finish(preset.machine, preset.sampleInput).status, `${kind}/${preset.id}`).toBe('accepted')
+    }
   })
 
   it.each(Object.keys(EXAMPLES) as MachineKind[])('%s comienza en un lienzo vacío que aún no se puede simular', (kind) => {
@@ -50,20 +60,56 @@ describe('ejemplos y aceptación formal', () => {
     for (const input of no) expect(finish(EXAMPLES[kind], input).status, input).toBe('rejected')
   })
 
-  it('comprueba exhaustivamente cadenas pequeñas de los modelos', () => {
-    for (const kind of Object.keys(EXAMPLES) as MachineKind[]) {
-      const machine = EXAMPLES[kind]
+  it('comprueba exhaustivamente cadenas pequeñas de los 16 ejemplos de autómatas', () => {
+    const isBalancedParens = (word: string) => {
+      let depth = 0
+      for (const ch of word) {
+        depth += ch === '(' ? 1 : -1
+        if (depth < 0) return false
+      }
+      return depth === 0
+    }
+    const isPalindrome = (word: string) => word === Array.from(word).reverse().join('')
+    const isAnBnCn = (word: string) => {
+      if (word.length % 3 !== 0) return false
+      const n = word.length / 3
+      return word === 'a'.repeat(n) + 'b'.repeat(n) + 'c'.repeat(n)
+    }
+
+    const specs: { machine: Machine; maxLength: number; accepts: (word: string) => boolean }[] = [
+      { machine: DFA_PRESETS[0].machine, maxLength: 5, accepts: (w) => Array.from(w).filter((c) => c === '1').length % 2 === 0 },
+      { machine: DFA_PRESETS[1].machine, maxLength: 6, accepts: (w) => parseInt(w || '0', 2) % 3 === 0 },
+      { machine: DFA_PRESETS[2].machine, maxLength: 6, accepts: (w) => !w.includes('aa') },
+      { machine: DFA_PRESETS[3].machine, maxLength: 6, accepts: (w) => w.includes('101') },
+      { machine: NFA_PRESETS[0].machine, maxLength: 5, accepts: (w) => w.endsWith('01') },
+      { machine: NFA_PRESETS[1].machine, maxLength: 6, accepts: (w) => w.length >= 3 && w[w.length - 3] === '1' },
+      { machine: NFA_PRESETS[2].machine, maxLength: 12, accepts: (w) => w.length % 2 === 0 || w.length % 3 === 0 },
+      { machine: NFA_PRESETS[3].machine, maxLength: 6, accepts: (w) => w.endsWith('aa') || w.endsWith('bb') },
+      { machine: PDA_PRESETS[0].machine, maxLength: 5, accepts: (w) => w.length % 2 === 0 && w === 'a'.repeat(w.length / 2) + 'b'.repeat(w.length / 2) },
+      { machine: PDA_PRESETS[1].machine, maxLength: 6, accepts: isBalancedParens },
+      { machine: PDA_PRESETS[2].machine, maxLength: 6, accepts: (w) => w.length % 2 === 0 && isPalindrome(w) },
+      { machine: PDA_PRESETS[3].machine, maxLength: 6, accepts: (w) => Array.from(w).filter((c) => c === 'a').length === Array.from(w).filter((c) => c === 'b').length },
+      { machine: TM_PRESETS[0].machine, maxLength: 5, accepts: (w) => w.length % 2 === 0 && w === '0'.repeat(w.length / 2) + '1'.repeat(w.length / 2) },
+      { machine: TM_PRESETS[1].machine, maxLength: 6, accepts: isAnBnCn },
+      { machine: TM_PRESETS[2].machine, maxLength: 6, accepts: isPalindrome },
+      { machine: TM_PRESETS[3].machine, maxLength: 16, accepts: (w) => w.length > 0 && (w.length & (w.length - 1)) === 0 },
+    ]
+
+    for (const { machine, maxLength, accepts } of specs) {
       let words = ['']
-      for (let length = 0; length <= 5; length++) {
+      for (let length = 0; length <= maxLength; length++) {
         for (const word of words) {
-          const expected = kind === 'dfa' ? Array.from(word).filter((letter) => letter === '1').length % 2 === 0
-            : kind === 'nfa' ? word.endsWith('01')
-              : kind === 'pda' || kind === 'cfg' ? word.length % 2 === 0 && word === 'a'.repeat(word.length / 2) + 'b'.repeat(word.length / 2)
-                : word.length % 2 === 0 && word === '0'.repeat(word.length / 2) + '1'.repeat(word.length / 2)
-          expect(finish(machine, word).status, `${kind}: ${word}`).toBe(expected ? 'accepted' : 'rejected')
+          expect(finish(machine, word).status, `${machine.kind}/${machine.name}: "${word}"`).toBe(accepts(word) ? 'accepted' : 'rejected')
         }
         words = words.flatMap((word) => machine.alphabet.map((letter) => word + letter))
       }
+    }
+
+    for (const word of ['aabbcc', 'aaabbbccc']) {
+      expect(finish(TM_PRESETS[1].machine, word).status, word).toBe('accepted')
+    }
+    for (const word of ['aabbc', 'abbcc', 'aabcc', 'abcb', 'aabcbc']) {
+      expect(finish(TM_PRESETS[1].machine, word).status, word).toBe('rejected')
     }
   })
 })
