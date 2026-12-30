@@ -4,6 +4,7 @@ import { LIMITS } from '../domain';
 import type { Run } from '../engine';
 import { stateName } from '../format';
 import PlaybackControls, { type PlaybackProps } from './PlaybackControls';
+import { RunStatus, SimulationInput } from './SimulationControls';
 import FloatingPanel from './FloatingPanel';
 import './Simulator.css';
 
@@ -87,12 +88,7 @@ export default function Simulator(props: Props) {
   const motionKey = `${machine.kind}:${run?.step ?? 0}:${branch}`;
   return <section className={`simulator simulator-${machine.kind}`} aria-label="Simulación de la cadena">
     <div className="simulation-top">
-      <div className="simulation-input">
-        <label htmlFor="input-word">Cadena<span className="sr-only"> de entrada</span></label>
-        <div className="input-with-action"><input id="input-word" value={input} onChange={event => props.onInput(event.target.value)} placeholder="ε" spellCheck={false} autoComplete="off" aria-invalid={!!error} aria-describedby={error ? 'input-error' : 'input-help'} /><button disabled={!symbols.length} onClick={() => props.onInput(symbols.slice(0, -1).join(''))} aria-label="Borrar último símbolo" title="Borrar último símbolo"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 4h10v12H7l-5-6 5-6ZM9 7l5 6m0-6-5 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button><button onClick={() => props.onInput('')} aria-label="Usar ε" title="Probar la cadena vacía">ε</button></div>
-        <div className="input-alphabet" role="group" aria-label="Añadir símbolos"><span aria-hidden="true">Σ</span>{machine.alphabet.map(symbol => <button key={symbol} disabled={symbols.length >= LIMITS.input} onClick={() => props.onInput(input + symbol)} aria-label={`Añadir ${symbol}`} title={`Añadir ${symbol}`}>{symbol}</button>)}</div>
-        <p className="sr-only" id="input-help">Entrada vacía: ε. Hasta {LIMITS.input} símbolos.</p>
-      </div>
+      <SimulationInput alphabet={machine.alphabet} input={input} onInput={props.onInput} limit={LIMITS.input} error={error} />
       <PlaybackControls
         {...props}
         canRewind={props.cursor > 0}
@@ -103,15 +99,7 @@ export default function Simulator(props: Props) {
     {error && <p className="form-error" id="input-error" role="alert">{error}</p>}
     <div className="execution-layout">
       <div className="run-info">
-        <span className={`run-status ${run?.status ?? 'idle'}`}>
-          <svg key={run?.status} className="status-dot" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
-            {run?.status === 'accepted' || run?.status === 'rejected'
-              ? <path d={run.status === 'accepted' ? 'm6 10 3 3 5-6' : 'm7 7 6 6m0-6-6 6'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              : <circle cx="10" cy="10" r="3" fill="currentColor" />}
-          </svg>
-          {status}
-        </span>
+        <RunStatus status={run?.status ?? 'idle'}>{status}</RunStatus>
         <span className="step-count">Paso <strong>{run?.step ?? 0}</strong>{machine.kind !== 'tm' && <> · {inputIndex} de {symbols.length} símbolos</>}</span>
       </div>
       <div className="execution-main" ref={executionRef}>
