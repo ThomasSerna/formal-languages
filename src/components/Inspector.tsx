@@ -147,7 +147,13 @@ export default function Inspector(props: Props) {
           initialTo={props.connection?.to}
           initialRead={props.connection?.read}
           onCancel={() => { props.onSelectTransition(null); props.onCancelTransition(); props.onClose(); }}
-          onSave={rule => { onChange({ ...machine, transitions: transition ? machine.transitions.map(item => item.id === rule.id ? rule : item) : [...machine.transitions, rule] } as Machine); props.onCancelTransition(); props.onSelectTransition(rule.id); }}
+          onSave={rule => {
+            const transitions = transition
+              ? machine.transitions.map(item => item.id === rule.id ? rule : item)
+              : [...machine.transitions, rule];
+            onChange({ ...machine, transitions } as Machine);
+            if (!transition) props.onClose();
+          }}
           onDelete={transition ? () => { onChange({ ...machine, transitions: machine.transitions.filter(rule => rule.id !== transition.id) } as Machine); props.onSelectTransition(null); props.onClose(); } : undefined}
         />
       </> : state ? <>

@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LIMITS, nextId, type CfgMachine, type CfgProduction, type Machine } from '../domain';
 import {
-  createInitialManualState, expandManualStep, formatProduction, formatRhs,
-  groupProductionsByLeft, parseBnfRule, validateCfg, type ManualDerivationState,
+  buildDerivationSteps, createInitialManualState, deriveCfgString, expandManualStep, formatProduction, formatRhs,
+  groupProductionsByLeft, manualStateAt, parseBnfRule, validateCfg, type DerivationStrategy, type ManualDerivationState,
 } from '../cfg';
 import { CFG_PRESETS, createBlankMachine } from '../examples';
 import { symbolsFromField } from '../format';
@@ -12,7 +12,7 @@ import ShareLoadMenu from './ShareLoadMenu';
 import Sheet from './Sheet';
 import CfgTree from './CfgTree';
 import CfgTreeCanvas from './CfgTreeCanvas';
-import CfgSimulation from './CfgSimulation';
+import CfgSimulation, { CfgHistory } from './CfgSimulation';
 import './CfgWorkspace.css';
 
 interface CfgWorkspaceProps {
@@ -163,14 +163,20 @@ function keepsTree(state: ManualDerivationState, next: CfgMachine) {
   );
 }
 
-type Panel = 'grammar' | 'history';
+type Panel = 'grammar' | 'history' | 'compare';
 type Confirmation = { message: string; action: string; proceed: () => void };
 
 export default function CfgWorkspace({
   machine, input, onInput, onChangeMachine, shared, onLinkAction, notice, onNotice, simulationOpen, simulationPanel,
 }: CfgWorkspaceProps) {
-  const [history, setHistory] = useState(() => [createInitialManualState(machine)]);
-  const [selectedId, setSelectedId] = useState<string | null>(history[0].root.id);
+  const [manual, setManual] = useState<ManualDerivationState | null>(() => createInitialManualState(machine));
+  const [selectedId, setSelectedId] = useState<string | null>(manual?.root.id ?? null);
+  const [strategy, setStrategy] = useState<DerivationStrategy>('leftmost');
+  const [treeIndex, setTreeIndex] = useState(0);
+  const [showFuture, setShowFuture] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(800);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [initialRule, setInitialRule] = useState('');
@@ -179,22 +185,65 @@ export default function CfgWorkspace({
   const canvas = useRef<HTMLDivElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
 
-  const state = history[history.length - 1];
-  const step = state.steps[state.steps.length - 1];
+  // A test replaces the manual tree. Closing the dock leaves its current prefix editable.
+  const result = useMemo(() => manual ? null : deriveCfgString(machine, input), [manual, machine, input]);
+  const tree = result?.trees[treeIndex] ?? result?.trees[0];
+  const steps = useMemo(() => tree ? buildDerivationSteps(tree, strategy, machine) : [], [tree, strategy, machine]);
+  const state = useMemo(() => manual ?? (tree
+    ? manualStateAt(tree, steps, steps[cursor] ? cursor : 0)
+    : createInitialManualState(machine)), [manual, tree, steps, cursor, machine]);
+  const step = state.steps.at(-1)!;
   const selected = selectedId ? state.nodeMap[selectedId] : undefined;
   const choices = machine.productions.filter(rule => rule.left === selected?.symbol);
   const complete = step.sentential.every(token => token.isTerminal);
   const issues = validateCfg(machine);
   const close = () => setPanel(null);
 
+  useLayoutEffect(() => {
+    if (simulationOpen) {
+      setManual(null);
+      setSelectedId(null);
+    } else {
+      setPlaying(false);
+    }
+  }, [simulationOpen]);
+
+  useLayoutEffect(() => {
+    if (!result) return;
+    setPlaying(false);
+    setCursor(0);
+    setTreeIndex(0);
+    setResetCount(count => count + 1);
+  }, [result]);
+
+  useEffect(() => {
+    if (!playing) return;
+    if (!simulationOpen || panel || confirmation || cursor >= steps.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setCursor(cursor + 1), speed);
+    const pause = () => { if (document.hidden) setPlaying(false); };
+    document.addEventListener('visibilitychange', pause);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', pause);
+    };
+  }, [simulationOpen, panel, confirmation, playing, cursor, speed, steps]);
+
+  const seek = (index: number) => {
+    setPlaying(false);
+    setCursor(index);
+  };
+
   const restart = (next: CfgMachine) => {
     const initial = createInitialManualState(next);
-    setHistory([initial]);
-    setSelectedId(initial.root.id);
+    setManual(simulationOpen ? null : initial);
+    setSelectedId(simulationOpen ? null : initial.root.id);
     setResetCount(count => count + 1);
   };
 
-  if (!keepsTree(state, machine)) restart(machine);
+  if (manual && !keepsTree(manual, machine)) restart(machine);
 
   const edit = (next: CfgMachine) => {
     if (step.step && !keepsTree(state, next)) {
@@ -204,6 +253,7 @@ export default function CfgWorkspace({
         proceed: () => { restart(next); onChangeMachine(next); },
       });
     } else {
+      if (!simulationOpen) setManual(state);
       onChangeMachine(next);
     }
   };
@@ -241,14 +291,14 @@ export default function CfgWorkspace({
   const apply = (rule: CfgProduction) => {
     if (!selected || step.step >= LIMITS.cfgDerivationSteps || issues.length) return;
     const next = expandManualStep(state, selected.id, rule, machine);
-    setHistory([...history, next]);
+    setManual(next);
     setSelectedId(null);
     focusLeaf(next.steps.at(-1)?.nextTargetNodeId);
   };
 
   const undo = () => {
     if (!step.expandedNodeId) return;
-    setHistory(history.slice(0, -1));
+    setManual(manualStateAt(state.root, state.steps, step.step - 1));
     setSelectedId(step.expandedNodeId);
     focusLeaf(step.expandedNodeId);
   };
@@ -259,7 +309,7 @@ export default function CfgWorkspace({
   };
 
   return (
-    <section className="cfg-workspace" aria-label="Construcción libre" data-testing={simulationOpen}>
+    <section className="cfg-workspace" aria-label={simulationOpen ? 'Derivación de la cadena' : 'Construcción libre'} data-testing={simulationOpen}>
       {notice && (
         <div role="status" className="cfg-notice">
           <span>{notice}</span>
@@ -270,12 +320,16 @@ export default function CfgWorkspace({
       <div className="cfg-canvas" ref={canvas}>
         {machine.startSymbol ? (
           <CfgTreeCanvas
-            tree={state.root}
+            tree={tree ?? state.root}
             step={step}
-            resetKey={`${resetCount}:${machine.startSymbol}`}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onInspect={id => showHistory(state.steps.findIndex(item => item.expandedNodeId === id))}
+            showFuture={simulationOpen && showFuture}
+            resetKey={`${resetCount}:${machine.startSymbol}:${treeIndex}`}
+            selectedId={simulationOpen ? null : selectedId}
+            onSelect={simulationOpen ? undefined : setSelectedId}
+            onInspect={simulationOpen && !tree ? undefined : id => {
+              const target = (simulationOpen ? steps : state.steps).find(item => item.expandedNodeId === id);
+              if (target) (simulationOpen ? seek : showHistory)(target.step);
+            }}
           >
             {issues.length && choices.length ? (
               <button type="button" onClick={() => openEditor()}>{issues[0].message}</button>
@@ -315,7 +369,7 @@ export default function CfgWorkspace({
         </h1>
 
         <div className="cfg-toolbar" role="toolbar" aria-label="Herramientas de la gramática">
-          <div className="cfg-history-group" role="group" aria-label="Controles de la derivación">
+          {!simulationOpen && <div className="cfg-history-group" role="group" aria-label="Controles de la derivación">
             <button type="button" ref={undoButton} onClick={undo} disabled={!step.step} aria-label="Deshacer" title="Deshacer">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M4 8h8a5 5 0 1 1 0 10h-2" /></svg>
               <span>Deshacer</span>
@@ -336,7 +390,7 @@ export default function CfgWorkspace({
             >
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6 6 0 1 1 0 4M4 3v5h5" /></svg>
             </button>
-          </div>
+          </div>}
 
           <div className="cfg-grammar-group">
             <button type="button" className="cfg-pill-btn cfg-edit-btn" onClick={() => openEditor()} aria-label="Editar gramática">
@@ -366,13 +420,17 @@ export default function CfgWorkspace({
       {panel === 'history' && (
         <Sheet title="Historial" onClose={close}>
           <CfgTree tree={state.root} step={state.steps[preview]} label={`Árbol en el paso ${preview}`} />
-          <div className="cfg-step-list">
-            {state.steps.map(item => (
-              <button key={item.step} type="button" aria-current={preview === item.step ? 'step' : undefined} onClick={() => setPreview(item.step)}>
-                <small>{item.step}</small>
-                <code>{item.formula}</code>
-                {item.production && <code>{formatProduction(item.production)}</code>}
-              </button>
+          <CfgHistory steps={state.steps} cursor={preview} onSeek={setPreview} />
+        </Sheet>
+      )}
+      {panel === 'compare' && result?.ambiguous && (
+        <Sheet title="Comparar árboles" onClose={close}>
+          <div className="cfg-tree-compare-grid">
+            {result.trees.map((candidate, index) => (
+              <figure key={index}>
+                <figcaption>Árbol {index + 1}</figcaption>
+                <CfgTree tree={candidate} step={buildDerivationSteps(candidate, strategy, machine).at(-1)!} label={`Árbol de derivación ${index + 1}`} />
+              </figure>
             ))}
           </div>
         </Sheet>
@@ -387,8 +445,15 @@ export default function CfgWorkspace({
           </div>
         </Sheet>
       )}
-      {simulationPanel && createPortal(
-        <CfgSimulation machine={machine} input={input} onInput={onInput} open={simulationOpen} />,
+      {simulationPanel && simulationOpen && result && createPortal(
+        <CfgSimulation
+          machine={machine} input={input} onInput={onInput} result={result} steps={steps} cursor={step.step}
+          playing={playing} onTogglePlay={() => setPlaying(!playing)} speed={speed} onSpeed={setSpeed} onSeek={seek}
+          strategy={strategy} onStrategy={value => { setStrategy(value); seek(0); }}
+          treeIndex={treeIndex} onTree={index => { setTreeIndex(index); seek(0); }}
+          showFuture={showFuture} onShowFuture={setShowFuture}
+          onCompare={() => setPanel('compare')}
+        />,
         simulationPanel,
       )}
     </section>

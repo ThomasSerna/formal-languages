@@ -130,7 +130,7 @@
   pointer-events: auto;
 }
 
-/* Compact local-scroll tree used inside History sheet and Probar cadena panel. */
+/* Compact tree for history previews and comparisons. */
 .cfg-tree-frame {
   --level: 62px;
   --column: 58px;
@@ -463,7 +463,6 @@
   display: none;
 }
 
-.cfg-test button { min-height: 44px; }
 .cfg-add-rule, .cfg-bnf-row, .cfg-bnf-row > div {
   display: flex;
   align-items: center;
@@ -473,8 +472,7 @@
 .cfg-edit form label { margin-bottom: 6px; }
 .cfg-edit input { font-size: 16px; font-weight: 400; }
 .cfg-add-rule input, .cfg-edit .input-alphabet button { font-family: var(--font-mono); }
-.cfg-edit .input-alphabet, .cfg-test-input .input-alphabet { max-width: 100%; }
-.cfg-edit .input-alphabet { margin: 6px 0; }
+.cfg-edit .input-alphabet { max-width: 100%; margin: 6px 0; }
 .cfg-edit .input-alphabet button { padding-inline: 6px; background: var(--ground); border: 0; }
 .cfg-bnf-row { padding-block: 8px; border-top: 1px solid var(--border); align-items: baseline; }
 .cfg-bnf-row > code { flex-shrink: 0; }
@@ -483,7 +481,7 @@
 .cfg-bnf-row code { overflow-wrap: anywhere; font-size: 16px; }
 .cfg-bnf-row span { color: var(--accent); font-size: 18px; }
 .cfg-vocabulary { border-top: 1px solid var(--border); }
-.cfg-vocabulary summary, .cfg-step-list summary {
+.cfg-vocabulary summary {
   min-height: 44px;
   padding-block: 12px;
   color: var(--activity-ink);
@@ -493,53 +491,35 @@
 }
 .cfg-problems { margin: 4px 0; padding-left: 18px; color: var(--inconclusive); font-size: 14px; }
 .sheet .cfg-tree-frame { height: min(40dvh, 255px); margin-bottom: 14px; border-radius: 12px; background: var(--ground); }
-.cfg-step-list { min-width: 0; max-height: 31dvh; overflow-y: auto; }
-.cfg-step-list button {
-  justify-content: space-between;
-  width: 100%;
-  min-height: 44px;
-  border-color: transparent;
-  font-weight: 500;
-  text-align: left;
-}
-.cfg-step-list small { min-width: 24px; color: var(--muted); }
+.sheet .cfg-step-list { max-height: 31dvh; }
 .cfg-step-list code { min-width: 0; overflow-wrap: anywhere; }
 .cfg-step-list code:first-of-type { flex: 1; }
-.cfg-step-list button[aria-current=step] { background: var(--activity-wash); color: var(--activity-ink); }
+.cfg-step-arrow { color: var(--muted); }
+.cfg-nullable { padding: 4px 12px 0; font-size: 14px; color: var(--muted); }
+.sheet:has(.cfg-tree-compare-grid) { width: min(920px, 100% - 24px); }
+.sheet:has(.cfg-tree-compare-grid figure:nth-child(3)) { width: min(1260px, 100% - 24px); }
+.cfg-tree-compare-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
+.cfg-tree-compare-grid figure { min-width: 0; margin: 0; }
+.cfg-tree-compare-grid figcaption { margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.cfg-tree-compare-grid .cfg-tree-frame { height: min(52dvh, 420px); margin: 0; }
 
-/* The test has its own playback and trees, independent of the work above it. */
-.cfg-test {
-  display: grid;
-  grid-template-columns: minmax(235px, .85fr) minmax(365px, 1fr) minmax(0, 1.2fr);
-  gap: 24px;
-  align-items: start;
-  min-height: 100%;
-  padding: 12px clamp(16px, 2.5vw, 42px);
-}
-
-.cfg-test-input, .cfg-ambiguity-banner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.cfg-guided { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.cfg-ambiguity-banner { justify-items: start; font-size: 14px; }
-.cfg-test-input .run-status { min-height: 24px; }
-.cfg-test-input .form-error { font-size: 14px; }
-.cfg-guided-word, .cfg-guided-tree figcaption, .cfg-switch { display: flex; align-items: center; gap: 6px; }
-.cfg-guided-word, .cfg-guided-tree figcaption { justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
-.cfg-guided-word code { color: var(--activity-ink); font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
-.cfg-switch { width: fit-content; flex-wrap: wrap; gap: 0; background: var(--ground); border-radius: 9px; }
+.cfg-options, .cfg-alternatives, .cfg-switch { display: flex; align-items: center; }
+.cfg-options { flex-wrap: wrap; gap: 4px 20px; }
+.cfg-options label { align-items: center; flex-direction: row; min-height: 44px; margin: 0; font-weight: 500; cursor: pointer; }
+.cfg-options button, .cfg-options select { min-height: 44px; }
+.cfg-switch { border: 1px solid var(--border); border-radius: 10px; background: var(--paper); }
 .cfg-switch button { padding-inline: 12px; background: transparent; border-color: transparent; }
-.cfg-switch button[aria-pressed=true] { color: var(--activity-ink); background: var(--activity-wash); }
-.cfg-test .cfg-step-list { max-height: none; overflow: visible; }
-.cfg-test .cfg-step-list summary { min-height: 36px; padding-block: 7px; }
-.cfg-test figure { min-width: 0; margin: 0; }
-.cfg-test .cfg-tree-frame { height: 136px; border-radius: 12px; background: var(--ground); }
-.cfg-test figcaption { margin-top: 2px; color: var(--muted); font-size: 14px; }
-.cfg-guided-tree label { align-items: center; flex-direction: row; min-height: 34px; margin: 0; font-weight: 500; cursor: pointer; }
-.cfg-guided-tree code { overflow-wrap: anywhere; }
-.cfg-tree-compare-grid { display: grid; grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.cfg-tree-compare-grid figcaption { margin-top: 0; margin-bottom: 4px; }
-.cfg-test .cfg-tree-node-group, .sheet .cfg-tree-node-group { min-height: 0; }
+.cfg-switch button:active { transform: scale(.97); }
+.cfg-switch button[aria-pressed=true] { color: var(--activity-ink); background: var(--activity-wash); border-color: var(--accent-border); }
+.cfg-alternatives { gap: 6px; }
+.cfg-alternatives select { width: auto; font-size: 14px; }
+.cfg-alternatives button { color: var(--activity-ink); }
+.simulator-cfg .execution-layout { padding-block: 6px; }
+.simulator-cfg .run-info:only-child { grid-column: 1 / -1; }
+.cfg-workspace[data-testing=true] .cfg-toolbar { justify-content: flex-end; }
 
 @media (hover: hover) and (pointer: fine) {
+  .cfg-switch button[aria-pressed=false]:hover { background: var(--accent-wash); }
   button.cfg-tree-node-group.is-leaf:hover { background: var(--accent); color: var(--paper); border-color: var(--accent-hover); }
   .cfg-rules button:hover, button.cfg-tree-node-group.is-parent:hover { background: var(--activity-wash); border-color: var(--activity); }
   .cfg-tree-canvas .react-flow__controls-button:hover { color: var(--accent); background: var(--accent-wash); }
@@ -605,13 +585,23 @@
   }
 }
 
-@media (max-width: 1080px) {
-  .cfg-test .cfg-tree-frame { height: 180px; }
+@media (max-width: 940px) {
+  .simulator-cfg .execution-layout { grid-template-columns: minmax(0, 1fr) minmax(148px, 26%); }
+  .simulator-cfg .execution-layout:has(.run-info:only-child) { grid-template-areas: "status status"; }
 }
 
-@media (max-width: 920px) {
-  .cfg-test { grid-template-columns: minmax(0, .8fr) minmax(340px, 1fr); gap: 12px; }
-  .cfg-guided-tree, .cfg-tree-compare-grid { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  .simulator-cfg .execution-layout {
+    grid-template-areas: "status history" "input input" "config config";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .simulator-cfg .configuration-panel { display: flex; align-items: center; gap: 10px; border: 0; padding: 0; }
+  .simulator-cfg .configuration-heading { margin: 0; flex-shrink: 0; }
+  .cfg-tree-compare-grid { grid-auto-flow: row; }
+  .cfg-tree-compare-grid .cfg-tree-frame { height: 29dvh; }
+  .cfg-options { gap: 2px 14px; }
+  .cfg-options label > span::first-letter { text-transform: uppercase; }
+  .cfg-show-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (max-width: 720px) {
@@ -712,12 +702,14 @@
     left: auto;
     max-width: calc(100vw - 16px);
   }
-  .cfg-test { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
-  .cfg-test .cfg-step-list summary,
-  .cfg-guided-tree label { min-height: 44px; }
-  .cfg-tree-compare-grid { grid-template-columns: minmax(0, 1fr); }
-  .cfg-test .cfg-tree-frame, .sheet .cfg-tree-frame { --node: 44px; }
   .cfg-notice { top: 114px; left: 8px; right: 8px; padding: 10px 12px; }
+}
+
+@media (max-width: 390px) {
+  .cfg-options { gap: 2px 8px; }
+  .cfg-switch button { padding-inline: 6px; }
+  .cfg-options label, .cfg-options button { font-size: 13px; }
+  .cfg-result > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (max-width: 365px) {
@@ -738,6 +730,7 @@
   }
   .cfg-rules button:active,
   .cfg-history-group button:active,
+  .cfg-switch button:active,
   .cfg-pill-btn:active {
     transform: none;
   }

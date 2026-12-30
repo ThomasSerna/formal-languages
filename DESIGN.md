@@ -282,7 +282,9 @@ El diagrama es operativo y conserva representación textual equivalente.
 
 La construcción libre empieza en el símbolo inicial sobre un lienzo continuo con retícula, paneo libre, zoom y ajuste a la vista, sin cadena objetivo. Los círculos representan no terminales y los rectángulos redondeados, terminales; el árbol permanece estático y adapta su amplitud conforme avanza la derivación mientras la cámara se desplaza por él. Al elegir una hoja pendiente se muestran sus producciones junto al nodo. Si faltan reglas, «Agregar regla» abre el editor.
 
-Abajo a la izquierda se muestra el nombre de la gramática y arriba a la izquierda flota la forma sentencial actual, que anuncia «Cadena generada» al terminar. Abajo a la derecha se agrupan «Deshacer», «Historial», «Reiniciar árbol», «Editar gramática» y «Compartir y cargar» (con acceso interno a «Ejemplos»). «Probar cadena» abre una prueba independiente con derivaciones por izquierda o derecha y comparación de árboles cuando existen varias soluciones. El árbol manual se conserva al cerrar la prueba.
+Abajo a la izquierda se muestra el nombre de la gramática y arriba a la izquierda flota la forma sentencial actual, que anuncia «Cadena generada» al terminar. En la construcción libre, abajo a la derecha se agrupan «Deshacer», «Historial», «Reiniciar árbol», «Editar gramática» y «Compartir y cargar» (con acceso interno a «Ejemplos»).
+
+«Probar cadena» reemplaza la derivación manual en el lienzo principal. La bandeja comparte con los autómatas la entrada, los botones de símbolos, la reproducción y la franja de resultados. Allí se elige el orden de derivación y se puede mostrar el árbol completo. «Historial» reúne las formas sentenciales y las producciones. Elegir un paso pausa la reproducción y actualiza el lienzo. Si hay varias soluciones, se puede elegir otro árbol o abrir la comparación. Al cerrar la bandeja se conserva el paso visible para continuar la construcción libre.
 
 ### Language proof
 

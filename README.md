@@ -35,7 +35,8 @@ En los cinco modelos, el icono de libro a la derecha de la barra inferior abre *
 1. Abre **GLC**. Elige una producción junto al símbolo inicial. Para continuar, selecciona en el árbol la hoja que quieras expandir.
 2. En el ejemplo de bloques balanceados, aplica `S → aSb` dos veces y luego `S → ε` para obtener `aabb`. Usa **Deshacer** para probar otra regla o **Historial** para ver los pasos anteriores.
 3. Abre **Editar gramática** para agregar tus propias producciones. También puedes abrir **Compartir y cargar → Ejemplos** para probar otras gramáticas o elegir **Compartir y cargar → Crear desde cero** y añadir una regla desde la raíz.
-4. **Probar cadena** abre una prueba independiente. Puedes seguir la derivación por la izquierda o la derecha y comparar árboles cuando haya varias soluciones. Al cerrar la bandeja puedes continuar tu construcción libre.
+4. **Probar cadena** sustituye la derivación manual en el lienzo principal. La reproducción avanza por la izquierda o por la derecha. **Historial** reúne los pasos con sus producciones y permite saltar a cualquiera de ellos. Si hay varias soluciones, **Comparar árboles** permite verlas juntas. [Ver la derivación de `abba` con el historial abierto](docs/derivacion.png).
+5. Al cerrar la bandeja, el árbol queda en el paso visible. Se puede continuar a mano desde una hoja pendiente o deshacer el último paso.
 
 El navegador guarda la gramática. El árbol y su historial duran hasta que sales del modelo o recargas la página.
 
@@ -45,7 +46,7 @@ El navegador guarda la gramática. El árbol y su historial duran hasta que sale
 
 1. Elige **AFD** y abre **Probar cadena** en la barra inferior. Avanza con **Paso siguiente** y observa la entrada, la regla y los estados resaltados.
 2. Selecciona un estado para cambiar su nombre o sus roles; selecciona una etiqueta para editar su regla.
-3. Agrega estados y transiciones desde la barra. También puedes conectar el punto derecho de un estado con el izquierdo de otro, arrastrando o con dos clics. Para crear un autolazo, arrastra la cuerda desde un punto y suéltala sobre el mismo estado.
+3. Agrega estados y transiciones desde la barra. También puedes conectar el punto derecho de un estado con el izquierdo de otro, arrastrando o con dos clics. Para crear un autolazo, arrastra la cuerda desde un punto y suéltala sobre el mismo estado. **Crear transición** cierra el inspector al guardar la regla. Si hay un error, el formulario permanece abierto.
 4. La entrada se puede escribir o construir con los botones de Σ. **Borrar último símbolo** retira el último símbolo y **ε** vacía la entrada. **Anterior** y **Siguiente** permiten recorrer el cálculo manualmente. El botón central inicia o pausa la reproducción. Cambiar de modelo o editar la entrada reinicia la ejecución. Mover un estado conserva el cálculo.
 5. **Comprobar lenguaje** permite comparar un AFD o AFN con un lenguaje. **Definición formal** permite editar estados o reglas desde su representación textual. Cambiar de panel conserva el cálculo y la comprobación y pausa la reproducción.
 
