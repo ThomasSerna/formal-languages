@@ -7,6 +7,7 @@ import {
   createInitialManualState,
   deriveCfgString,
   expandManualStep,
+  manualStateAt,
   parseBnfRule,
   validateCfg,
 } from './cfg';
@@ -167,6 +168,38 @@ describe('derivación, árboles y ambigüedad', () => {
 });
 
 describe('modo manual y parser BNF', () => {
+  it('retoma cada paso del árbol elegido sin conservar producciones futuras', () => {
+    const grammar = CFG_PRESETS.find(p => p.id === 'ambiguous')!.machine;
+    for (const tree of deriveCfgString(grammar, 'a+a*a').trees) {
+      for (const order of ['leftmost', 'rightmost'] as const) {
+        const steps = buildDerivationSteps(tree, order, grammar);
+        for (const next of steps.slice(1)) {
+          const state = manualStateAt(tree, steps, next.step - 1);
+          expect(state.steps).toHaveLength(next.step);
+          expect(state.nodeMap[next.expandedNodeId!].children).toEqual([]);
+          expect(state.nodeMap[next.expandedNodeId!].productionId).toBeUndefined();
+          const resumed = expandManualStep(state, next.expandedNodeId!, next.production!, grammar);
+          expect(resumed.steps.at(-1)?.formula).toBe(next.formula);
+        }
+      }
+    }
+  });
+
+  it('conserva las hojas ε al deshacer y volver a expandir otro no terminal', () => {
+    const grammar = CFG_PRESETS.find(p => p.id === 'parentheses')!.machine;
+    const [split, , empty] = grammar.productions;
+    const initial = createInitialManualState(grammar);
+    const pair = expandManualStep(initial, initial.root.id, split, grammar);
+    const left = expandManualStep(pair, pair.frontierIds[0], empty, grammar);
+    const both = expandManualStep(left, left.frontierIds[1], empty, grammar);
+    const restored = manualStateAt(both.root, both.steps, 2);
+    expect(restored.frontierIds).toEqual(left.frontierIds);
+    expect(restored.nodeMap[restored.frontierIds[0]].isEpsilon).toBe(true);
+    const resumed = expandManualStep(restored, restored.frontierIds[1], split, grammar);
+    expect(resumed.steps.at(-1)?.formula).toBe('SS');
+    expect(new Set(resumed.frontierIds).size).toBe(3);
+  });
+
   it('permite construir una derivación manual y evaluar si la forma sentencial alcanza w', () => {
     const deriv = deriveCfgString(anbn, 'ab');
     let manual = createInitialManualState(anbn);

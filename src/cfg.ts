@@ -572,6 +572,27 @@ export function createInitialManualState(machine: CfgMachine): ManualDerivationS
   }
 }
 
+// Keep the visible prefix editable, including ε leaves omitted from the sentential form.
+export function manualStateAt(
+  tree: CfgParseNode,
+  steps: CfgDerivationStep[],
+  cursor: number,
+): ManualDerivationState {
+  const expanded = new Set(steps[cursor].expandedNodeIds)
+  const nodeMap: Record<string, CfgParseNode> = {}
+  const frontierIds: string[] = []
+  const visit = (node: CfgParseNode): CfgParseNode => {
+    const visible = expanded.has(node.id)
+      ? { ...node, children: node.children.map(visit) }
+      : { ...node, productionId: undefined, children: [] }
+    if (!visible.children.length) frontierIds.push(node.id)
+    nodeMap[node.id] = visible
+    return visible
+  }
+  const root = visit(tree)
+  return { root, nodeMap, frontierIds, steps: steps.slice(0, cursor + 1) }
+}
+
 export function expandManualStep(
   state: ManualDerivationState,
   targetNodeId: string,

@@ -16,15 +16,16 @@ import {
 } from '@xyflow/react';
 import type { CfgDerivationStep, CfgParseNode } from '../cfg';
 import CanvasRipples, { type CanvasRipple } from './CanvasRipples';
-import { layoutTree, treeEdgePath } from './CfgTree';
+import { layoutTree, treeEdgePath, type TreeLayout } from './CfgTree';
 
 interface CfgTreeCanvasProps {
   tree: CfgParseNode;
   step: CfgDerivationStep;
   resetKey: string;
   label?: string;
+  showFuture?: boolean;
   selectedId: string | null;
-  onSelect: (id: string | null) => void;
+  onSelect?: (id: string | null) => void;
   onInspect?: (id: string) => void;
   children?: ReactNode;
 }
@@ -79,9 +80,16 @@ function measureBottomClearanceForSpan(container: HTMLElement, spanLeft: number,
   return clearance;
 }
 
-function computeInitialViewport(container: HTMLElement | null, width: number, height: number): Viewport {
+function computeInitialViewport(container: HTMLElement | null, width: number, height: number, fullTree?: TreeLayout): Viewport {
   const insets = measureSafeInsets(container);
   const usableHeight = Math.max(120, height - insets.top - insets.bottom);
+  if (fullTree) {
+    // Reserve room for the whole derivation without shrinking deep trees beyond legibility.
+    const span = 2 * Math.max(-fullTree.minX, fullTree.maxX);
+    const zoom = Math.max(0.7, Math.min(1, (width - 2 * insets.side) / span, (usableHeight - 28) / fullTree.height));
+    const headroom = Math.max(12, (usableHeight - fullTree.height * zoom) / 2);
+    return { x: width / 2, y: insets.top + headroom + NODE_RADIUS * zoom, zoom };
+  }
   const zoom = height < 420 ? 0.9 : 1;
   const rootScreenY = insets.top + Math.max(46, Math.min(140, (usableHeight - 76) * 0.42));
   return {
@@ -104,14 +112,15 @@ export default function CfgTreeCanvas({
   step,
   resetKey,
   label = 'Árbol de derivación',
+  showFuture = false,
   selectedId,
   onSelect,
   onInspect,
   children,
 }: CfgTreeCanvasProps) {
   const layout = useMemo(
-    () => layoutTree(tree, step, false, COLUMN_GAP, LEVEL_GAP, NODE_SIZE),
-    [tree, step],
+    () => layoutTree(tree, step, showFuture, COLUMN_GAP, LEVEL_GAP, NODE_SIZE),
+    [tree, step, showFuture],
   );
   const selected = layout.vertices.find(vertex => vertex.node.id === selectedId);
   const next = layout.vertices.find(vertex => vertex.node.id === step.nextTargetNodeId);
@@ -238,8 +247,6 @@ export default function CfgTreeCanvas({
 
   const positionOverlaysRef = useRef(positionOverlays);
   positionOverlaysRef.current = positionOverlays;
-  const canvasSizeRef = useRef(canvasSize);
-  canvasSizeRef.current = canvasSize;
   const targetRef = useRef<{ selected: typeof selected; next: typeof next; current: typeof currentVertex }>({
     selected,
     next,
@@ -261,6 +268,14 @@ export default function CfgTreeCanvas({
       previous.height === canvasSize.height
     ) {
       return;
+    }
+    // Opening the dock can shrink the canvas before ResizeObserver has reported its new size.
+    if (previous?.resetKey !== resetKey && containerRef.current) {
+      const { width, height } = containerRef.current.getBoundingClientRect();
+      if (width && height && (width !== canvasSize.width || height !== canvasSize.height)) {
+        setCanvasSize({ width, height });
+        return;
+      }
     }
     previousCanvasRef.current = { ...canvasSize, resetKey };
     const insets = measureSafeInsets(containerRef.current);
@@ -285,7 +300,8 @@ export default function CfgTreeCanvas({
       positionOverlaysRef.current(nextViewport);
       return;
     }
-    const nextViewport = computeInitialViewport(containerRef.current, canvasSize.width, canvasSize.height);
+    const fullTree = onSelect ? undefined : layoutTree(tree, step, true);
+    const nextViewport = computeInitialViewport(containerRef.current, canvasSize.width, canvasSize.height, fullTree);
     viewportRef.current = nextViewport;
     void instance.setViewport(nextViewport, { duration: 0 });
     positionOverlaysRef.current(nextViewport);
@@ -293,7 +309,7 @@ export default function CfgTreeCanvas({
 
   // Gently pan ONLY when the focused/selected target falls outside the visible safe frame; never change zoom.
   useEffect(() => {
-    const size = canvasSizeRef.current;
+    const size = canvasSize;
     if (!instance || !size.width || !size.height) return;
     if (!previousCanvasRef.current || previousCanvasRef.current.resetKey !== resetKey) return;
     const { selected: sel, next: nxt, current: cur } = targetRef.current;
@@ -308,7 +324,8 @@ export default function CfgTreeCanvas({
       const minX = insets.side + radiusScreen + 16;
       const maxX = size.width - insets.side - radiusScreen - 16;
       const minY = insets.top + radiusScreen + 12;
-      const extraBottom = sel ? 76 : 16;
+      const lastExpansion = !onSelect && !nxt && cur;
+      const extraBottom = sel ? 76 : lastExpansion ? LEVEL_GAP * vp.zoom + 12 : 16;
       const maxY = size.height - insets.bottom - radiusScreen - extraBottom;
 
       let dx = 0;
@@ -317,9 +334,9 @@ export default function CfgTreeCanvas({
         if (sx < minX) dx = minX - sx;
         else if (sx > maxX) dx = maxX - sx;
       }
-      if (minY <= maxY) {
-        if (sy < minY) dy = minY - sy;
-        else if (sy > maxY) dy = maxY - sy;
+      if (minY <= maxY || lastExpansion) {
+        if (sy > maxY) dy = maxY - sy;
+        else if (sy < minY && minY <= maxY) dy = minY - sy;
       }
       if (dx !== 0 || dy !== 0) {
         const nextVp = { x: vp.x + dx, y: vp.y + dy, zoom: vp.zoom };
@@ -331,7 +348,7 @@ export default function CfgTreeCanvas({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [instance, resetKey, step.step, selectedId]);
+  }, [instance, resetKey, step.step, selectedId, showFuture, onSelect, canvasSize]);
 
   useLayoutEffect(() => {
     if (!portalReady) return;
@@ -414,7 +431,7 @@ export default function CfgTreeCanvas({
       onKeyDown={event => {
         if (event.key === 'Escape' && selected) {
           containerRef.current?.querySelector<HTMLButtonElement>('[aria-expanded=true]')?.focus({ preventScroll: true });
-          onSelect(null);
+          onSelect?.(null);
         }
       }}
     >
@@ -425,7 +442,7 @@ export default function CfgTreeCanvas({
           onInit={setInstance}
           onMove={(_, viewport) => positionOverlays(viewport)}
           onMoveEnd={(_, viewport) => positionOverlays(viewport)}
-          onPaneClick={() => onSelect(null)}
+          onPaneClick={() => onSelect?.(null)}
           ariaLabelConfig={ariaLabels}
           nodesDraggable={false}
           nodesConnectable={false}
@@ -479,8 +496,8 @@ export default function CfgTreeCanvas({
               </svg>
               {layout.vertices.map(({ node, wx, wy, future, expanded }) => {
                 const leaf = !node.isTerminal && !expanded && !future;
-                const expandable = leaf;
-                const inspectable = !node.isTerminal && !future && Boolean(onInspect) && !expandable;
+                const expandable = leaf && onSelect;
+                const inspectable = !node.isTerminal && !future && !expandable && onInspect;
                 const current = node.id === step.expandedNodeId;
                 const common = {
                   className: `cfg-tree-node-group ${node.isTerminal ? 'is-terminal' : leaf ? 'is-leaf' : 'is-parent'}${future ? ' is-future' : ''}`,
@@ -525,7 +542,7 @@ export default function CfgTreeCanvas({
         </ReactFlow>
       )}
 
-      {portalReady && !selected && next && step.step <= 1 && (
+      {portalReady && onSelect && !selected && next && step.step <= 1 && (
         <span ref={hintRef} className="cfg-next-hint">
           Selecciona {next.node.symbol} para ver sus reglas.
         </span>

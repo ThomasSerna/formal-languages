@@ -142,9 +142,109 @@ test('GLC deriva cadenas en el árbol y prueba pertenencia', async ({ page }) =>
 
   await page.locator('#simulation-toggle').click();
   await expect(page.locator('#simulation-content .run-status')).toHaveText('Pertenece a L(G)');
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('S');
+  await expect(page.locator('.cfg-tree-canvas .cfg-tree-node-group')).toHaveCount(1);
+  await expect(page.locator('#simulation-content .cfg-tree-frame')).toHaveCount(0);
   await page.getByRole('button', { name: 'Paso siguiente' }).click();
-  await expect(page.locator('#simulation-content .cfg-guided-word code')).toHaveText('aSb');
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aSb');
+  await expect(page.locator('.cfg-tree-canvas .cfg-tree-node-group')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
+  const history = page.getByRole('dialog', { name: 'Historial' });
+  await expect(history.locator('[aria-current=step]')).toContainText('aSb');
+  await history.getByRole('button', { name: /Paso 2/ }).click();
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aaSbb');
+  await expect(page.locator('.step-count strong')).toHaveText('2');
+  await page.keyboard.press('Escape');
+
+  // La construcción libre se retoma en el paso visible, sin recuperar el árbol de «ab».
+  await page.locator('#simulation-toggle').click();
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aaSbb');
+  await page.getByRole('button', { name: 'Elegir regla para S', exact: true }).click();
+  await page.locator('#cfg-rules').getByRole('button', { name: 'S → ε', exact: true }).click();
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aabb');
+  await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aaSbb');
+  await page.getByRole('button', { name: 'Deshacer', exact: true }).click();
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aSb');
   expect(errors).toEqual([]);
+});
+
+test('GLC recorre árboles alternativos y limpia la derivación al cambiar la cadena', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const word = page.getByLabel('Cadena de entrada', { exact: true });
+  const formula = page.locator('.cfg-yield-bar code');
+  const nodes = page.locator('.cfg-tree-canvas .cfg-tree-node-group');
+  await page.goto('lab');
+  await page.locator('.model-nav').getByRole('button', { name: /^GLC\b/ }).click();
+  await page.locator('#simulation-toggle').click();
+  await button('Usar ε').click();
+  await button('Ver paso de S').click();
+  await expect(formula).toHaveText('ε');
+  await expect(nodes).toHaveCount(2);
+  await word.fill('aba');
+  await expect(page.locator('.run-status')).toHaveText('No pertenece a L(G)');
+  await expect(nodes).toHaveCount(1);
+  await expect(button('Reproducir')).toBeDisabled();
+  await word.fill('x');
+  await expect(word).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#input-error')).toContainText('alfabeto');
+  await expect(formula).toHaveText('S');
+
+  await button('Compartir y cargar').click();
+  await button('Ejemplos').click();
+  await button('Ambigüedad a+a*a').click();
+  const fullTree = page.getByRole('checkbox', { name: 'Mostrar árbol completo' });
+  await fullTree.check();
+  await expect(nodes).toHaveCount(10);
+  await expect(page.locator('.cfg-tree-canvas .is-future.cfg-tree-node-group')).toHaveCount(9);
+  await fullTree.uncheck();
+  await button('Paso siguiente').click();
+  const firstTree = await formula.textContent();
+  await page.getByLabel('Elegir árbol').selectOption('1');
+  await expect(formula).toHaveText('E');
+  await button('Paso siguiente').click();
+  await expect(formula).not.toHaveText(firstTree!);
+  await button('Paso siguiente').click();
+  const left = await formula.textContent();
+  await button('Derecha').click();
+  await expect(formula).toHaveText('E');
+  await button('Paso siguiente').click();
+  await button('Paso siguiente').click();
+  await expect(formula).not.toHaveText(left!);
+  await button('Comparar árboles').click();
+  await expect(page.getByRole('dialog', { name: 'Comparar árboles' }).locator('figure')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Velocidad').selectOption('300');
+  await button('Reproducir').click();
+  await expect(formula).toHaveText('a+a*a');
+  await expect(button('Reproducir')).toBeDisabled();
+  await page.locator('#formal-toggle').click();
+  await expect(formula).toHaveText('a+a*a');
+  await page.locator('#simulation-toggle').click();
+  await expect(page.locator('.step-count strong')).toHaveText('5');
+  expect(errors).toEqual([]);
+});
+
+test('GLC mantiene el árbol entre la navegación y las herramientas en móvil', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('lab');
+  await page.locator('.model-nav').getByRole('button', { name: /^GLC\b/ }).click();
+  await page.locator('#cfg-rules').getByRole('button', { name: 'S → aSb' }).click();
+  await page.locator('#simulation-toggle').click();
+  await page.getByLabel('Velocidad').selectOption('300');
+  await page.getByRole('button', { name: 'Reproducir', exact: true }).click();
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aabb');
+  const nodes = page.locator('.cfg-tree-canvas .cfg-tree-node-group');
+  await expect(nodes).toHaveCount(8);
+  const top = (await page.locator('.cfg-yield-bar').boundingBox())!;
+  const bottom = (await page.locator('.cfg-grammar-group').boundingBox())!;
+  await expect.poll(async () => nodes.evaluateAll((elements, bounds) =>
+    elements.every(element => {
+      const rect = element.getBoundingClientRect();
+      return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+    }), { top: top.y + top.height, bottom: bottom.y },
+  )).toBe(true);
 });
 
 test('editar un modelo, recargar el borrador y abrir un enlace compartido', async ({ page }) => {
@@ -321,9 +421,9 @@ test('los paneles compatibles permanecen abiertos al cambiar entre autómatas y 
   await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#simulation-content')).toBeVisible();
   await expect(page.locator('#simulation-content .run-status')).toHaveText('Pertenece a L(G)');
-  await expect(page.locator('#cfg-rules')).toBeVisible();
+  await expect(page.locator('#cfg-rules')).toBeHidden();
   await page.getByRole('button', { name: 'Paso siguiente' }).click();
-  await expect(page.locator('#simulation-content .cfg-guided-word code')).toHaveText('aSb');
+  await expect(page.locator('.cfg-yield-bar code')).toHaveText('aSb');
 
   // Volver de GLC a un autómata y regresar a GLC mantiene el panel abierto y operativo.
   await nav(/^AFD\b/).click();
@@ -334,7 +434,7 @@ test('los paneles compatibles permanecen abiertos al cambiar entre autómatas y 
 
   await nav(/^GLC\b/).click();
   await expect(page.locator('#simulation-toggle')).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#simulation-content .cfg-test')).toBeVisible();
+  await expect(page.locator('#simulation-content .simulator-cfg')).toBeVisible();
 
   // Definición formal también permanece abierto entre autómatas y GLC.
   await nav(/^AFN\b/).click();
